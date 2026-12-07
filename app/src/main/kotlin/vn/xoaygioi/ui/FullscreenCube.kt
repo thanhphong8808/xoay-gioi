@@ -190,6 +190,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             Brush.radialGradient(listOf(Color(0xFF262E52), Color(0xFF141933), Color(0xFF0B0D14)), radius = 1400f),
         )) {
             val landscape = maxWidth > maxHeight
+            val narrow = maxWidth < 360.dp
             CubeSurface(model, Modifier.fillMaxSize(), description = "Khối Rubik 3D toàn màn hình", controls = false)
 
             // Thanh trên
@@ -261,14 +262,16 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(if (narrow) 5.dp else 8.dp, Alignment.CenterHorizontally),
             ) {
                 RoundIcon(Icons.Filled.RotateLeft, "Xoay góc nhìn sang trái") { model.rotateView(-90f) }
                 Button(onClick = { scramble() }, shape = CircleShape, modifier = Modifier.height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Orange, contentColor = Color.White),
-                    contentPadding = PaddingValues(horizontal = 20.dp)) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.size(8.dp))
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.OrangeDeep, contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = if (narrow) 14.dp else 20.dp)) {
+                    if (!narrow) {
+                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                    }
                     Text("Xáo trộn", fontWeight = FontWeight.ExtraBold)
                 }
                 RoundIcon(Icons.Filled.Undo, "Hoàn tác", enabled = history.isNotEmpty() && result == null) {

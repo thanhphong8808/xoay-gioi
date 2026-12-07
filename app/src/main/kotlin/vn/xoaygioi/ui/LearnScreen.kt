@@ -117,8 +117,8 @@ private fun HeroCard(done: Int, total: Int, started: Boolean, allDone: Boolean, 
     Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp).clip(RoundedCornerShape(28.dp)).background(Xg.extra.hero)) {
         // khối trang trí, tràn ra mép phải
         Image(painterResource(R.drawable.ic_logo), contentDescription = null,
-            modifier = Modifier.align(Alignment.CenterEnd).offset(x = 26.dp, y = 8.dp).size(150.dp))
-        Column(Modifier.padding(20.dp).fillMaxWidth(0.66f)) {
+            modifier = Modifier.align(Alignment.CenterEnd).offset(x = 34.dp, y = 10.dp).size(132.dp))
+        Column(Modifier.padding(20.dp).fillMaxWidth(0.64f)) {
             Pill("LỘ TRÌNH 3x3", Color.White.copy(alpha = 0.18f), Color.White)
             Text("Giải trọn khối Rubik qua ${total} bài ngắn", style = MaterialTheme.typography.titleLarge, color = Color.White,
                 modifier = Modifier.padding(top = 10.dp))

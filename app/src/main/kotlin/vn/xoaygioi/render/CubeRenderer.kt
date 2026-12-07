@@ -149,7 +149,11 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
             val f = geo.faceOf(i)
             val argb = CubeColors.ARGB[state[i]]
             rgb[0] = ((argb shr 16) and 0xFF) / 255f; rgb[1] = ((argb shr 8) and 0xFF) / 255f; rgb[2] = (argb and 0xFF) / 255f
-            if (focus.isNotEmpty() && i !in focus) for (c in 0..2) rgb[c] = 0.30f + rgb[c] * 0.22f
+            if (focus.isNotEmpty() && i !in focus) {
+                // mảnh không cần chú ý: xám trầm, giữ chút sắc để vẫn nhận ra màu
+                val lum = 0.3f * rgb[0] + 0.59f * rgb[1] + 0.11f * rgb[2]
+                for (c in 0..2) rgb[c] = 0.17f + 0.18f * lum + 0.12f * rgb[c]
+            }
             if (hint != null) {
                 val coord = when (hint.axis) { 0 -> x; 1 -> y; else -> z }
                 if (coord in hint.from..hint.to) for (c in 0..2) rgb[c] = rgb[c] * (0.78f + 0.22f * pulse) + 0.12f * pulse
@@ -263,7 +267,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
             void main() {
                 vec3 l1 = normalize(vec3(-0.35, 0.85, 0.6));
                 vec3 l2 = normalize(vec3(0.6, 0.2, 0.75));
-                float d = 0.50 + 0.35 * max(dot(vNormal, l1), 0.0) + 0.22 * max(dot(vNormal, l2), 0.0);
+                float d = 0.66 + 0.28 * max(dot(vNormal, l1), 0.0) + 0.30 * max(dot(vNormal, l2), 0.0);
                 gl_FragColor = vec4(min(uColor.rgb * d, vec3(1.0)), uColor.a);
             }
         """

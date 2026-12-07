@@ -84,7 +84,8 @@ fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: St
     Box(modifier) {
         AndroidView(
             factory = { ctx -> CubeGLView(ctx, model).also { holder[0] = it } },
-            modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
+            // chừa chỗ cho thanh nút bên dưới để khối không bị che
+            modifier = Modifier.fillMaxSize().padding(bottom = if (controls) 54.dp else 0.dp).semantics { contentDescription = description },
             onRelease = { it.onPause() },
         )
         if (controls) {

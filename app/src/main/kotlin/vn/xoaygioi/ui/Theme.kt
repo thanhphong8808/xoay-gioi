@@ -72,6 +72,8 @@ object Palette {
     val IndigoDeep = Color(0xFF1C1F7A)
     val IndigoBright = Color(0xFF5266FF)
     val Orange = Color(0xFFFF7A1A)
+    /** Cam đậm cho nút có chữ trắng (đủ tương phản). */
+    val OrangeDeep = Color(0xFFE5640F)
     val Green = Color(0xFF12A36B)
     val Yellow = Color(0xFFFFD640)
     val Red = Color(0xFFE5484D)

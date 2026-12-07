@@ -288,7 +288,7 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     when (kind) {
         BtnKind.PRIMARY -> Button(onClick, m, enabled, shape = CircleShape, contentPadding = pad, content = content)
         BtnKind.ACCENT -> Button(onClick, m, enabled, shape = CircleShape, contentPadding = pad,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary), content = content)
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.OrangeDeep, contentColor = Color.White), content = content)
         BtnKind.TONAL -> FilledTonalButton(onClick, m, enabled, shape = CircleShape, contentPadding = pad,
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
             content = content)
