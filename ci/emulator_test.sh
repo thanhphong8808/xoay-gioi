@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Chạy trên máy ảo: cài APK, chạy test giao diện, tự kiểm tra solver trên ART, chụp màn hình từng màn, kiểm logcat.
+set -u
+API="$1"
+PKG=vn.xoaygioi.app
+OUT=out
+mkdir -p "$OUT"
+APP=apk/debug/app-debug.apk
+TEST=apk/androidTest/debug/app-debug-androidTest.apk
+fail=0
+
+adb wait-for-device
+adb shell settings put global window_animation_scale 0 || true
+adb install -r -g "$APP" || { echo "CÀI APK THẤT BẠI"; exit 1; }
+adb install -r -g "$TEST" || { echo "CÀI APK TEST THẤT BẠI"; exit 1; }
+adb logcat -c
+
+shot() {  # $1 = tên, $2 = extra screen
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/vn.xoaygioi.MainActivity --es screen "$2" >/dev/null
+  sleep "${3:-6}"
+  adb exec-out screencap -p > "$OUT/api${API}_$1.png"
+  if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT ở màn $1"; fail=1; fi
+}
+
+# 1. Mở từng màn và chụp
+shot learn learn
+shot lesson lesson 10
+shot assistant assistant
+shot guide guide 14
+shot playground playground
+shot timer timer
+
+# 2. Tự kiểm tra solver ngay trên máy (300 trạng thái, cả 2 bộ giải)
+adb logcat -c
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/vn.xoaygioi.MainActivity --es screen selftest >/dev/null
+for i in $(seq 1 90); do
+  R=$(adb logcat -d -s XG_SELFTEST:I | grep -o "pass=[0-9]* fail=[0-9]* ms=[0-9]*" | tail -1)
+  [ -n "$R" ] && break
+  sleep 2
+done
+echo "SELFTEST: ${R:-không có kết quả}"
+echo "${R:-none}" > "$OUT/api${API}_selftest.txt"
+case "$R" in *"fail=0"*) ;; *) echo "SELFTEST THẤT BẠI"; fail=1;; esac
+adb exec-out screencap -p > "$OUT/api${API}_selftest.png"
+
+# 3. Test giao diện (Compose UI test)
+adb shell am instrument -w -r -e class vn.xoaygioi.AppFlowTest vn.xoaygioi.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/api${API}_uitest.txt"
+if ! grep -q "^OK (" "$OUT/api${API}_uitest.txt"; then echo "TEST GIAO DIỆN THẤT BẠI"; fail=1; fi
+
+# 4. Logcat: không được có crash hay ANR của app
+adb logcat -d > "$OUT/api${API}_logcat.txt"
+if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/api${API}_logcat.txt" | grep -v "^--" ; then
+  echo "CÓ CRASH/ANR"; grep -A 30 "FATAL EXCEPTION" "$OUT/api${API}_logcat.txt" | head -80; fail=1
+fi
+
+echo "KẾT QUẢ API $API: $([ $fail = 0 ] && echo QUA || echo LỖI)"
+exit $fail
