@@ -194,7 +194,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundIcon(Icons.Filled.Close, "Thoát toàn màn hình", onExit)
+                RoundIcon(Icons.Filled.Close, "Thoát toàn màn hình", onClick = onExit)
                 Spacer(Modifier.size(4.dp))
                 for (size in 3..5) FilterChip(selected = n == size, enabled = !running, onClick = { switchSize(size) },
                     label = { Text("${size}x$size") }, modifier = Modifier.padding(horizontal = 2.dp))
