@@ -2,6 +2,4 @@
     <style name="Theme.XoayGioi" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
     </style>
-    <color name="bg">#F3F5F9</color>
-    <color name="ic_bg">#1D5BD6</color>
 </resources>

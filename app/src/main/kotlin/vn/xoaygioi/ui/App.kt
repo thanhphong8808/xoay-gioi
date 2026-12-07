@@ -8,10 +8,15 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,14 +26,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    LEARN("Học", Icons.Filled.School),
-    ASSISTANT("Trợ lý", Icons.Filled.Lightbulb),
-    PLAYGROUND("Khối ảo", Icons.Filled.ViewInAr),
-    TIMER("Timer", Icons.Filled.Timer),
+enum class Tab(val label: String, val icon: ImageVector, val iconOff: ImageVector) {
+    LEARN("Học", Icons.Filled.School, Icons.Outlined.School),
+    ASSISTANT("Trợ lý", Icons.Filled.Lightbulb, Icons.Outlined.Lightbulb),
+    PLAYGROUND("Khối ảo", Icons.Filled.ViewInAr, Icons.Outlined.ViewInAr),
+    TIMER("Timer", Icons.Filled.Timer, Icons.Outlined.Timer),
 }
 
 /** Màn gốc. [start] cho phép mở thẳng một màn (dùng khi chạy thử tự động trên máy ảo). */
@@ -46,20 +55,35 @@ fun XoayGioiApp(start: String? = null) {
     }
     val autostart = remember { mutableStateOf(start) }
     var fullscreen by rememberSaveable { mutableStateOf(start == "fullscreen") }
-    if (fullscreen) {
-        FullscreenCube(app, autoScramble = autostart.value == "fullscreen", onExit = { fullscreen = false; autostart.value = null })
-        return
-    }
-    MaterialTheme(colorScheme = AppColors) {
+    XoayTheme {
+        if (fullscreen) {
+            FullscreenCube(app, autoScramble = autostart.value == "fullscreen", onExit = { fullscreen = false; autostart.value = null })
+            return@XoayTheme
+        }
+        val cs = MaterialTheme.colorScheme
+        val line = Xg.extra.cardBorder
         Scaffold(
+            containerColor = cs.background,
             bottomBar = {
-                NavigationBar {
-                    for (t in Tab.entries) NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t; autostart.value = null },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
-                    )
+                NavigationBar(
+                    containerColor = cs.surfaceContainerLow,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.drawBehind { drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
+                ) {
+                    for (t in Tab.entries) {
+                        val sel = tab == t
+                        NavigationBarItem(
+                            selected = sel,
+                            onClick = { tab = t; autostart.value = null },
+                            icon = { Icon(if (sel) t.icon else t.iconOff, contentDescription = null) },
+                            label = { Text(t.label, fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = cs.onPrimaryContainer, selectedTextColor = cs.primary,
+                                indicatorColor = cs.primaryContainer,
+                                unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant,
+                            ),
+                        )
+                    }
                 }
             },
         ) { pad ->
@@ -74,3 +98,4 @@ fun XoayGioiApp(start: String? = null) {
         }
     }
 }
+

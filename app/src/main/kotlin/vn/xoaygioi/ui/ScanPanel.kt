@@ -37,15 +37,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashlightOff
-import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.FlashlightOff
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -63,19 +65,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -224,31 +227,44 @@ fun ScanPanel(
         }
     }
 
+    val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-            CubeSurface(guide, Modifier.size(96.dp), description = "Hình mặt cần quét", controls = false)
-            Spacer(Modifier.size(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+            StageBox(Modifier.size(84.dp)) {
+                CubeSurface(guide, Modifier.fillMaxSize(), description = "Hình mặt cần quét", controls = false)
+            }
+            Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Quét mặt ${step + 1}/6 · tâm ${CubeColors.NAMES_VI[face]}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(ScanPlan.instruction(step), style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pill("MẶT ${step + 1}/6", cs.primary, cs.onPrimary)
+                    Box(Modifier.padding(start = 8.dp).size(14.dp).clip(CircleShape).background(stickerColor(face)).border(1.dp, Color(0x33000000), CircleShape))
+                    Text("Tâm ${CubeColors.NAMES_VI[face]}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 6.dp))
+                }
+                Text(ScanPlan.instruction(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
         when {
-            !hasPerm -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(if (denied) "App cần quyền dùng camera để quét khối." else "Đang xin quyền dùng camera…")
-                    if (denied) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, contentPadding = TightPadding) { Text("Cho phép") }
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                        }, contentPadding = TightPadding) { Text("Mở cài đặt") }
-                        TextButton(onClick = onManual) { Text("Tô màu tay") }
-                    }
+            !hasPerm -> XCard(color = cs.errorContainer, border = false) {
+                Text(if (denied) "App cần quyền dùng camera để quét khối." else "Đang xin quyền dùng camera…", color = cs.onErrorContainer,
+                    style = MaterialTheme.typography.titleSmall)
+                if (denied) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, contentPadding = TightPadding) { Text("Cho phép") }
+                    OutlinedButton(onClick = {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                    }, contentPadding = TightPadding) { Text("Mở cài đặt") }
+                    TextButton(onClick = onManual) { Text("Tô màu tay") }
                 }
             }
             else -> {
-                Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(Color.Black, RoundedCornerShape(12.dp))) {
+                val status = when {
+                    live == null -> "Đang mở camera…"
+                    liveCls[4] != null && liveCls[4] != face -> "Tâm đang là màu ${CubeColors.NAMES_VI[liveCls[4]!!]}, cần mặt có tâm ${CubeColors.NAMES_VI[face]}."
+                    liveCls.any { it == null } -> "Đưa mặt khối vào vừa khung, giữ yên. Nếu tối quá hãy bật đèn."
+                    else -> "Giữ yên… app sẽ tự chụp."
+                }
+                val ready = liveCls.all { it != null } && liveCls[4] == face
+                Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(28.dp)).background(Color.Black)) {
                     if (demo) demoBitmap?.let {
                         Image(it.asImageBitmap(), contentDescription = "Ảnh giả lập", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     } else CameraFeed(
@@ -259,63 +275,75 @@ fun ScanPanel(
                         modifier = Modifier.fillMaxSize(),
                     )
                     GridOverlay(live, liveCls, face, stable, Modifier.fillMaxSize().semantics { contentDescription = "Khung quét mặt khối" })
-                    if (hasTorch) FilledTonalIconButton(onClick = { torch = !torch }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                        Icon(if (torch) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff, contentDescription = if (torch) "Tắt đèn" else "Bật đèn")
+                    if (hasTorch) IconButton(onClick = { torch = !torch },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(44.dp).background(Color(0x66000000), CircleShape)) {
+                        Icon(if (torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, contentDescription = if (torch) "Tắt đèn" else "Bật đèn", tint = Color.White)
+                    }
+                    Row(
+                        Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(CircleShape)
+                            .background(if (ready) Color(0xE60E9461) else Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (ready) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                        Text(status, color = Color.White, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
                     }
                 }
-                cameraError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp)) }
-                val status = when {
-                    live == null -> "Đang mở camera…"
-                    liveCls[4] != null && liveCls[4] != face -> "Tâm đang là màu ${CubeColors.NAMES_VI[liveCls[4]!!]}, cần mặt có tâm ${CubeColors.NAMES_VI[face]}."
-                    liveCls.any { it == null } -> "Đưa mặt khối vào vừa khung, giữ yên. Nếu tối quá hãy bật đèn."
-                    else -> "Giữ yên… app sẽ tự chụp."
-                }
-                Text(status, Modifier.padding(vertical = 6.dp), fontWeight = FontWeight.SemiBold)
+                cameraError?.let { InfoBanner(it, Tone.ERROR) }
             }
         }
 
         // 6 mặt đã chụp (chạm để quét lại)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             for ((i, f) in ScanPlan.ORDER.withIndex()) {
                 val data = captured[f]
+                val cur = i == step
                 Column(
-                    Modifier.weight(1f).border(if (i == step) 2.dp else 1.dp, if (i == step) MaterialTheme.colorScheme.primary else Color(0x33000000), RoundedCornerShape(6.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        .background(if (cur) cs.primaryContainer else cs.surfaceContainerLow)
+                        .border(if (cur) 2.dp else 1.dp, if (cur) cs.primary else Xg.extra.cardBorder, RoundedCornerShape(14.dp))
                         .clickable { captured[f] = null; step = i; stable = 0; recent.clear() }
-                        .padding(4.dp),
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    MiniFace(data)
-                    Text(CubeColors.NAMES_VI[f], fontSize = 10.sp, maxLines = 1)
+                    Box {
+                        MiniFace(data)
+                        if (data != null) Icon(Icons.Rounded.CheckCircle, contentDescription = "Đã chụp", tint = Xg.extra.success,
+                            modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).size(15.dp).background(cs.surface, CircleShape))
+                    }
+                    Text(CubeColors.NAMES_VI[f], style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 3.dp),
+                        color = if (cur) cs.onPrimaryContainer else cs.onSurfaceVariant)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { capture() }, enabled = live != null && hasPerm, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Chụp mặt này") }
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Huỷ quét") }
+            BigButton("Chụp mặt này", { capture() }, Modifier.weight(1.3f), icon = Icons.Rounded.PhotoCamera, enabled = live != null && hasPerm)
+            BigButton("Huỷ quét", onCancel, Modifier.weight(1f), kind = BtnKind.OUTLINE)
         }
-        Text("Mẹo: đủ ánh sáng, không loá, mặt khối chiếm gần hết khung. Chạm một ô nhỏ bên trên để quét lại mặt đó.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        InfoBanner("Mẹo: đủ ánh sáng, không loá, mặt khối chiếm gần hết khung. Chạm một ô nhỏ bên trên để quét lại mặt đó.", Tone.TIP,
+            Modifier.padding(top = 6.dp, bottom = 20.dp))
     }
 }
 
 /** Ô vuông nhỏ hiện 9 màu của một mặt đã chụp. */
 @Composable
 private fun MiniFace(rgb: IntArray?) {
+    val empty = MaterialTheme.colorScheme.outlineVariant
     Canvas(Modifier.size(30.dp)) {
         val c = size.width / 3
+        val r = CornerRadius(c * 0.22f)
         for (i in 0 until 9) {
             val col = rgb?.let { LiveClassifier.classify(it[i]) }
             val color = when {
-                rgb == null -> Color(0xFFD0D4DC)
+                rgb == null -> empty
                 col != null -> stickerColor(col)
                 else -> Color(0xFF000000 or rgb[i].toLong())
             }
-            drawRect(color, Offset((i % 3) * c + 1, (i / 3) * c + 1), GSize(c - 2, c - 2))
+            drawRoundRect(color, Offset((i % 3) * c + 1, (i / 3) * c + 1), GSize(c - 2, c - 2), r)
         }
     }
 }
 
-/** Khung lưới 3x3 đúng vị trí vùng lấy mẫu, mỗi ô có chấm màu app đang nhận được. */
+/** Khung ngắm kiểu máy ảnh: tối vùng ngoài, 4 góc bo, lưới 3x3 mảnh, chấm màu app đang nhận ở mỗi ô. */
 @Composable
 private fun GridOverlay(live: Sampled?, cls: List<Int?>, face: Int, stable: Int, modifier: Modifier) {
     Canvas(modifier) {
@@ -329,20 +357,40 @@ private fun GridOverlay(live: Sampled?, cls: List<Int?>, face: Int, stable: Int,
         val left = fx + (fw - side) / 2; val top = fy + (fh - side) / 2
         val ready = cls.all { it != null } && cls[4] == face
         val frameColor = when { ready -> Color(0xFF39D98A); cls[4] != null && cls[4] != face -> Color(0xFFFF6B6B); else -> Color.White }
-        drawRect(Color(0x66000000), Offset(fx, fy), GSize(fw, top - fy))
-        drawRect(Color(0x66000000), Offset(fx, top + side), GSize(fw, fy + fh - top - side))
+        val dim = Color(0x80000000)
+        drawRect(dim, Offset(fx, fy), GSize(fw, top - fy))
+        drawRect(dim, Offset(fx, top + side), GSize(fw, fy + fh - top - side))
+        drawRect(dim, Offset(fx, top), GSize(left - fx, side))
+        drawRect(dim, Offset(left + side, top), GSize(fx + fw - left - side, side))
         val cell = side / 3
+        val thin = 1.dp.toPx()
+        for (k in 1..2) {
+            drawLine(Color.White.copy(alpha = 0.45f), Offset(left + k * cell, top), Offset(left + k * cell, top + side), thin)
+            drawLine(Color.White.copy(alpha = 0.45f), Offset(left, top + k * cell), Offset(left + side, top + k * cell), thin)
+        }
         for (r in 0 until 3) for (c in 0 until 3) {
-            drawRect(Color.White.copy(alpha = 0.85f), Offset(left + c * cell, top + r * cell), GSize(cell, cell), style = Stroke(2f))
             val k = cls.getOrNull(r * 3 + c)
             val center = Offset(left + (c + 0.5f) * cell, top + (r + 0.5f) * cell)
-            drawCircle(Color.Black.copy(alpha = 0.55f), radius = cell * 0.17f, center = center)
-            drawCircle(if (k == null) Color(0x88FFFFFF) else stickerColor(k), radius = cell * 0.13f, center = center)
+            drawCircle(Color.White, radius = cell * 0.15f, center = center)
+            drawCircle(if (k == null) Color(0x55000000) else stickerColor(k), radius = cell * 0.115f, center = center)
         }
-        drawRect(frameColor, Offset(left, top), GSize(side, side), style = Stroke(6f))
+        // 4 góc khung ngắm
+        val len = side * 0.16f
+        val w = 5.dp.toPx()
+        val o = w / 2
+        val corners = listOf(
+            Triple(Offset(left - o, top - o), 1f, 1f), Triple(Offset(left + side + o, top - o), -1f, 1f),
+            Triple(Offset(left - o, top + side + o), 1f, -1f), Triple(Offset(left + side + o, top + side + o), -1f, -1f),
+        )
+        for ((p, dx, dy) in corners) {
+            drawLine(frameColor, p, Offset(p.x + dx * len, p.y), w, cap = StrokeCap.Round)
+            drawLine(frameColor, p, Offset(p.x, p.y + dy * len), w, cap = StrokeCap.Round)
+        }
         if (ready && stable > 0) {
             val p = (stable / 6f).coerceIn(0f, 1f)
-            drawRect(Color(0xFF39D98A), Offset(left, top + side + 10f), GSize(side * p, 10f))
+            val y = top + side + 16.dp.toPx()
+            drawLine(Color.White.copy(alpha = 0.3f), Offset(left, y), Offset(left + side, y), 6.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(Color(0xFF39D98A), Offset(left, y), Offset(left + side * p, y), 6.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }

@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.xoaygioi.solver.LblSolver
 import vn.xoaygioi.solver.QuickSolver
-import vn.xoaygioi.ui.AppColors
+import vn.xoaygioi.ui.XoayTheme
 import vn.xoaygioi.ui.XoayGioiApp
 import kotlin.concurrent.thread
 import kotlin.random.Random
@@ -60,7 +60,7 @@ private fun SelfTest() {
         Log.i("XG_SELFTEST", result)
         text = "Tự kiểm tra solver: $result"
     }
-    MaterialTheme(colorScheme = AppColors) {
+    XoayTheme {
         Surface(Modifier.fillMaxSize()) { Column(Modifier.padding(24.dp)) { Text(text) } }
     }
 }

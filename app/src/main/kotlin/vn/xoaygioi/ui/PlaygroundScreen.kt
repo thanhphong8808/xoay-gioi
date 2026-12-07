@@ -4,21 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +25,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import vn.xoaygioi.cube.CubeState
 import vn.xoaygioi.cube.Move
@@ -66,43 +62,44 @@ fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}) {
         model.reset(s); cube = s; history.clear(); scrambled = !s.isSolved()
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Khối ảo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            for (size in 3..5) FilterChip(selected = n == size, onClick = { switchSize(size) }, label = { Text("${size}x$size") })
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
+        ScreenHeader("Khối ảo", "Xoay tự do khối 3x3, 4x4, 5x5.", Modifier.padding(top = 8.dp)) {
+            Segmented(listOf(3, 4, 5), n, { "${it}x$it" }) { switchSize(it) }
         }
-        CubeSurface(model, Modifier.fillMaxWidth().aspectRatioSquare())
-        Button(onClick = onFullscreen, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Icon(Icons.Filled.Fullscreen, contentDescription = null)
-            Spacer(Modifier.size(8.dp))
-            Text("Chơi toàn màn hình", fontWeight = FontWeight.Bold)
-        }
-        Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = {
+        StageBox(Modifier.fillMaxWidth().aspectRatioSquare()) { CubeSurface(model, Modifier.fillMaxSize()) }
+        BigButton("Chơi toàn màn hình", onFullscreen, Modifier.fillMaxWidth().padding(top = 12.dp), icon = Icons.Rounded.Fullscreen, kind = BtnKind.ACCENT)
+        InfoBanner(message, if (message.startsWith("Tuyệt")) Tone.SUCCESS else Tone.TIP, Modifier.padding(top = 4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            BigButton("Xáo trộn", {
                 val alg = Scrambler.randomMoves(n)
                 model.applyNow(alg); cube = model.state; history.clear(); scrambled = true
                 app.playgroundStates[n] = cube
                 message = "Đã xáo trộn. Hãy thử giải, hoặc mở tab Trợ lý để được chỉ từng bước."
-            }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Xáo trộn") }
-            OutlinedButton(onClick = {
+            }, Modifier.weight(1f))
+            BigButton("Đặt lại", {
                 model.reset(CubeState.solved(n)); cube = model.state; history.clear(); scrambled = false
                 app.playgroundStates[n] = cube
                 message = "Khối đã về trạng thái giải xong."
-            }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Đặt lại") }
-            OutlinedButton(onClick = {
+            }, Modifier.weight(1f), kind = BtnKind.OUTLINE)
+            BigButton("Hoàn tác", {
                 val last = history.removeLastOrNull()
                 if (last != null && !model.isBusy) model.enqueue(last.inverse())
-            }, enabled = history.isNotEmpty(), modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Hoàn tác") }
+            }, Modifier.weight(1f), enabled = history.isNotEmpty(), kind = BtnKind.OUTLINE)
         }
+        SectionLabel("Bàn phím nước đi")
         MovePad(n) { t ->
             val m = Notation.move(t, n)
             model.enqueue(m, byUser = true)
         }
-        OutlinedButton(onClick = { showNet = !showNet }, modifier = Modifier.padding(top = 8.dp)) {
+        TextButton(onClick = { showNet = !showNet }, modifier = Modifier.padding(top = 4.dp)) {
+            Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
             Text(if (showNet) "Ẩn hình khai triển 2D" else "Xem hình khai triển 2D")
         }
-        if (showNet) CubeNet(cube.n, IntArray(cube.stickers.size) { cube[it] }, Modifier.padding(top = 8.dp))
+        if (showNet) XCard(Modifier.padding(top = 4.dp), padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+            CubeNet(cube.n, IntArray(cube.stickers.size) { cube[it] })
+        }
+        Spacer(Modifier.size(20.dp))
     }
 }
 

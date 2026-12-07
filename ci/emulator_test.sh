@@ -58,6 +58,19 @@ adb shell settings put system user_rotation 0
 sleep 2
 if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay ngang"; fail=1; fi
 
+# Giao diện tối (Android 10+): chụp lại các màn chính
+if [ "$API" -ge 29 ]; then
+  adb shell cmd uimode night yes; sleep 2
+  shot dark_learn learn
+  shot dark_lesson lesson 10
+  shot dark_assistant assistant
+  shot dark_guide guide 14
+  shot dark_playground playground
+  shot dark_timer timer
+  shot dark_scan scan 9
+  adb shell cmd uimode night no; sleep 2
+fi
+
 # Quét camera: camera giả lập của máy ảo (kiểm tra mở camera, khung lưới, không crash)
 shot scan scan 9
 # Quét bằng ảnh giả lập: phải nhận đúng 100% khối

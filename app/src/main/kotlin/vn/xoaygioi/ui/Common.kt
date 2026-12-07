@@ -9,36 +9,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusStrong
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.RotateLeft
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled._3dRotation
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.RotateLeft
+import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.rounded._3dRotation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -52,22 +49,6 @@ import vn.xoaygioi.cube.Notation
 import vn.xoaygioi.data.Prefs
 import vn.xoaygioi.render.CubeGLView
 import vn.xoaygioi.render.CubeModel
-
-val AppColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF1D5BD6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE6FF),
-    onPrimaryContainer = Color(0xFF0B2A6B),
-    secondary = Color(0xFFE8710A),
-    secondaryContainer = Color(0xFFFFE3C9),
-    onSecondaryContainer = Color(0xFF5A2700),
-    tertiary = Color(0xFF0E8A4F),
-    tertiaryContainer = Color(0xFFD3F4E1),
-    background = Color(0xFFF3F5F9),
-    surface = Color(0xFFF3F5F9),
-    surfaceVariant = Color(0xFFE6EAF2),
-    error = Color(0xFFC62828),
-)
 
 /** Toàn bộ trạng thái dùng chung giữa các tab (giữ khi chuyển tab). */
 class AppState(context: Context) {
@@ -108,27 +89,31 @@ fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: St
         )
         if (controls) {
             Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
+                    .clip(CircleShape).background(glassColor()).padding(horizontal = 4.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                ViewButton(Icons.Filled.RotateLeft, "Xoay khối sang trái") { model.rotateView(-90f) }
-                ViewButton(Icons.Filled.KeyboardArrowUp, "Nghiêng để xem mặt trên") { model.rotateView(0f, 35f) }
-                ViewButton(Icons.Filled._3dRotation, "Xoay một vòng để xem 4 mặt bên") { model.rotateView(360f, 0f, 3600) }
-                ViewButton(Icons.Filled.KeyboardArrowDown, "Nghiêng để xem mặt dưới") { model.rotateView(0f, -35f) }
-                ViewButton(Icons.Filled.RotateRight, "Xoay khối sang phải") { model.rotateView(90f) }
+                ViewButton(Icons.Rounded.RotateLeft, "Xoay khối sang trái") { model.rotateView(-90f) }
+                ViewButton(Icons.Rounded.KeyboardArrowUp, "Nghiêng để xem mặt trên") { model.rotateView(0f, 35f) }
+                ViewButton(Icons.Rounded._3dRotation, "Xoay một vòng để xem 4 mặt bên") { model.rotateView(360f, 0f, 3600) }
+                ViewButton(Icons.Rounded.KeyboardArrowDown, "Nghiêng để xem mặt dưới") { model.rotateView(0f, -35f) }
+                ViewButton(Icons.Rounded.RotateRight, "Xoay khối sang phải") { model.rotateView(90f) }
             }
-            ViewButton(Icons.Filled.CenterFocusStrong, "Về góc nhìn chuẩn", Modifier.align(Alignment.TopEnd).padding(6.dp)) { model.resetView() }
+            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(glassColor())) {
+                ViewButton(Icons.Rounded.CenterFocusStrong, "Về góc nhìn chuẩn") { model.resetView() }
+            }
         }
     }
 }
 
 @Composable
-private fun ViewButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier.size(40.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f)),
-    ) { Icon(icon, contentDescription = label) }
+private fun glassColor() = if (Xg.extra.dark) Color(0xCC1A1F2B) else Color(0xD9FFFFFF)
+
+@Composable
+private fun ViewButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(42.dp)) {
+        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    }
 }
 
 /** Mô tả tiếng Việt cho một nước đi. */
@@ -167,26 +152,18 @@ object MoveText {
     }
 }
 
-/** Bàn phím nước đi (dùng khi vuốt khó chính xác). */
+/** Bàn phím nước đi (dùng khi vuốt khó chính xác), kiểu phím bấm. */
 @Composable
 fun MovePad(n: Int, enabled: Boolean = true, onMove: (String) -> Unit) {
     val faces = listOf("R", "L", "U", "D", "F", "B")
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        for (row in listOf(faces.take(3), faces.drop(3))) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                for (f in row) for (t in listOf(f, "$f'")) {
-                    FilledTonalButton(onClick = { onMove(t) }, enabled = enabled, modifier = Modifier.weight(1f).height(44.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                        Text(t, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        if (n > 3) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            for (t in listOf("Rw", "Rw'", "Uw", "Uw'", "Fw", "Fw'")) {
-                FilledTonalButton(onClick = { onMove(t) }, enabled = enabled, modifier = Modifier.weight(1f).height(44.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(t, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-            }
+    val rows = buildList {
+        add(faces.take(3).flatMap { listOf(it, "$it'") })
+        add(faces.drop(3).flatMap { listOf(it, "$it'") })
+        if (n > 3) add(listOf("Rw", "Rw'", "Uw", "Uw'", "Fw", "Fw'"))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            for (t in row) KeyCap(t, Modifier.weight(1f), fontSize = if (t.length > 2) 14.sp else 16.sp, enabled = enabled, minWidth = 0.dp, height = 46.dp) { onMove(t) }
         }
     }
 }
@@ -204,6 +181,10 @@ fun CubeNet(n: Int, colors: IntArray, modifier: Modifier = Modifier, errors: Set
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val cell = (maxWidth - 12.dp) / (4 * n)
         Box(Modifier.size(width = cell * (4 * n) + 12.dp, height = cell * (3 * n) + 8.dp)) {
+            // nền mờ cho từng mặt
+            val faceBg = MaterialTheme.colorScheme.surfaceContainerHigh
+            for ((_, pos) in layout) Box(Modifier.offset(x = cell * (pos.first * n) + 4.dp * pos.first, y = cell * (pos.second * n) + 4.dp * pos.second)
+                .size(cell * n).background(faceBg, RoundedCornerShape(6.dp)))
             for ((face, pos) in layout) {
                 val (gx, gy) = pos
                 for (r in 0 until n) for (c in 0 until n) {
@@ -211,8 +192,8 @@ fun CubeNet(n: Int, colors: IntArray, modifier: Modifier = Modifier, errors: Set
                     val x = cell * (gx * n + c) + 4.dp * gx
                     val y = cell * (gy * n + r) + 4.dp * gy
                     val base = Modifier.padding(start = x, top = y).size(cell).padding(1.5.dp)
-                        .background(stickerColor(colors[i]), RoundedCornerShape(3.dp))
-                        .border(if (i in errors) 3.dp else 0.6.dp, if (i in errors) Color(0xFFD50000) else Color(0x55000000), RoundedCornerShape(3.dp))
+                        .background(stickerColor(colors[i]), RoundedCornerShape(4.dp))
+                        .border(if (i in errors) 3.dp else 0.6.dp, if (i in errors) Color(0xFFE5484D) else Color(0x33000000), RoundedCornerShape(4.dp))
                     Box(if (onTap != null) base.clickable { onTap(i) } else base, contentAlignment = Alignment.Center) {
                         if (colors[i] < 0) Text("?", fontSize = 10.sp, color = Color(0xFF5A6070))
                     }
@@ -229,5 +210,5 @@ fun parseOrNull(text: String, n: Int) = try { Notation.parse(text, n) } catch (e
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
 }

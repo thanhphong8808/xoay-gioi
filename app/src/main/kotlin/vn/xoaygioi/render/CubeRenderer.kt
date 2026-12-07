@@ -93,7 +93,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
         val viewMoving = model.stepView(now)
         updateProjection()
         val bg = model.background
-        GLES20.glClearColor(bg[0], bg[1], bg[2], 1f)
+        GLES20.glClearColor(bg[0], bg[1], bg[2], if (bg.size > 3) bg[3] else 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
 
         val dist = 7f

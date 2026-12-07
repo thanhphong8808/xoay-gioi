@@ -38,7 +38,8 @@ class CubeModel(initial: CubeState) {
     /** Góc nhìn (độ). */
     @Volatile var yaw = DEFAULT_YAW
     @Volatile var pitch = DEFAULT_PITCH
-    @Volatile var background = floatArrayOf(0.95f, 0.96f, 0.98f)
+    /** Màu nền RGBA (mặc định trong suốt: nền do giao diện Compose phía sau vẽ). */
+    @Volatile var background = floatArrayOf(0f, 0f, 0f, 0f)
 
     /** Chuyển góc nhìn mượt từ (y0, p0) tới (y1, p1). */
     class ViewAnim(val y0: Float, val y1: Float, val p0: Float, val p1: Float, val startNs: Long, val durNs: Long)

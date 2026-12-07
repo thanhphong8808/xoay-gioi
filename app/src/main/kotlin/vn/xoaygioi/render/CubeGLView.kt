@@ -30,7 +30,7 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
     private var thread: RenderThread? = null
 
     init {
-        isOpaque = true
+        isOpaque = false
         surfaceTextureListener = this
         renderer.onFrameRequest = { thread?.request() }
         model.renderRequester = { thread?.request() }

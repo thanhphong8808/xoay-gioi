@@ -6,7 +6,18 @@ import android.content.ContextWrapper
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,14 +44,10 @@ import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +67,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,13 +79,6 @@ import vn.xoaygioi.cube.Move
 import vn.xoaygioi.cube.Scrambler
 import vn.xoaygioi.cube.TimerStats
 import vn.xoaygioi.render.CubeModel
-
-private val FullscreenColors = darkColorScheme(
-    primary = Color(0xFF8AB4FF), onPrimary = Color(0xFF0B1E44),
-    secondary = Color(0xFFFFB15C), secondaryContainer = Color(0xFF5A3200), onSecondaryContainer = Color(0xFFFFDDB8),
-    background = Color(0xFF17191E), surface = Color(0xFF22252C), surfaceVariant = Color(0xFF2D313A),
-    onSurface = Color(0xFFECEEF3), onSurfaceVariant = Color(0xFFB8BEC9),
-)
 
 private fun Context.findActivity(): Activity? {
     var c: Context = this
@@ -142,9 +141,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
         ctrl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         ctrl?.hide(WindowInsetsCompat.Type.systemBars())
         view.keepScreenOn = true
-        val oldBg = model.background
         val oldSpeed = model.speed
-        model.background = floatArrayOf(0.09f, 0.10f, 0.12f)
         model.speed = 1.8f
         model.interactive = true
         model.focus = emptySet(); model.hint = null
@@ -153,7 +150,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
         onDispose {
             ctrl?.show(WindowInsetsCompat.Type.systemBars())
             view.keepScreenOn = false
-            model.background = oldBg; model.speed = oldSpeed; model.zoom = 1f
+            model.speed = oldSpeed; model.zoom = 1f
             model.requestRender()
         }
     }
@@ -188,8 +185,10 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
     LaunchedEffect(running) { while (running) { withFrameMillis { }; now = SystemClock.elapsedRealtime() } }
     BackHandler(onBack = onExit)
 
-    MaterialTheme(colorScheme = FullscreenColors) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    XoayTheme(dark = true) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B0D14)).background(
+            Brush.radialGradient(listOf(Color(0xFF262E52), Color(0xFF141933), Color(0xFF0B0D14)), radius = 1400f),
+        )) {
             val landscape = maxWidth > maxHeight
             CubeSurface(model, Modifier.fillMaxSize(), description = "Khối Rubik 3D toàn màn hình", controls = false)
 
@@ -200,9 +199,16 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             ) {
                 RoundIcon(Icons.Filled.Close, "Thoát toàn màn hình", onClick = onExit)
                 Spacer(Modifier.size(4.dp))
-                FilterChip(selected = true, enabled = !running, onClick = { switchSize(if (n >= 5) 3 else n + 1) },
-                    label = { Text("Khối ${n}x$n", fontWeight = FontWeight.Bold) },
-                    modifier = Modifier.semantics { contentDescription = "Đổi kích thước khối, đang là ${n}x$n" })
+                Surface(
+                    onClick = { switchSize(if (n >= 5) 3 else n + 1) }, enabled = !running, shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.10f), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    modifier = Modifier.height(44.dp).semantics { contentDescription = "Đổi kích thước khối, đang là ${n}x$n" },
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Khối ${n}x$n", fontWeight = FontWeight.ExtraBold, color = if (running) Color(0x88FFFFFF) else Color.White)
+                        Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = Color(0xAAFFFFFF), modifier = Modifier.padding(start = 4.dp).size(18.dp))
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 RoundIcon(if (sound) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, if (sound) "Tắt tiếng xoay" else "Bật tiếng xoay") {
                     sound = !sound; app.prefs.turnSound = sound
@@ -225,9 +231,9 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                     result != null -> result!!.first
                     else -> 0L
                 }
-                Text(TimerStats.format(elapsed), fontSize = if (landscape) 32.sp else 40.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
-                    color = if (running) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("$moves nước", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TimerDigits(TimerStats.format(elapsed), if (landscape) 34.sp else 46.sp,
+                    if (running) Color.White else Color.White.copy(alpha = 0.72f))
+                Text("$moves nước", style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.6f))
                 val status = when {
                     armed -> "Đã xáo. Đồng hồ chạy khi bạn xoay nước đầu tiên."
                     running -> ""
@@ -245,8 +251,10 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                 "Vuốt trên khối để xoay một lớp\nKéo 2 ngón để xoay góc nhìn · chụm/mở để phóng to\nChạm đúp để về góc nhìn chuẩn",
                 (if (landscape) Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 12.dp).widthIn(max = 190.dp)
                 else Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 24.dp, end = 24.dp))
-                    .background(Color(0xAA000000), RoundedCornerShape(12.dp)).padding(10.dp),
-                color = Color.White, fontSize = if (landscape) 12.sp else 13.sp, textAlign = if (landscape) TextAlign.Start else TextAlign.Center,
+                    .background(Color(0x991A1F33), RoundedCornerShape(18.dp)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, fontSize = if (landscape) 12.sp else 13.sp,
+                lineHeight = 20.sp, textAlign = if (landscape) TextAlign.Start else TextAlign.Center,
             )
 
             // Thanh dưới
@@ -256,7 +264,13 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 RoundIcon(Icons.Filled.RotateLeft, "Xoay góc nhìn sang trái") { model.rotateView(-90f) }
-                Button(onClick = { scramble() }, contentPadding = TightPadding) { Text("Xáo trộn", fontWeight = FontWeight.Bold) }
+                Button(onClick = { scramble() }, shape = CircleShape, modifier = Modifier.height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Orange, contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 20.dp)) {
+                    Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text("Xáo trộn", fontWeight = FontWeight.ExtraBold)
+                }
                 RoundIcon(Icons.Filled.Undo, "Hoàn tác", enabled = history.isNotEmpty() && result == null) {
                     val last = history.removeLastOrNull()
                     if (last != null) { model.enqueue(last.inverse()); moves++; lastTurnMs = SystemClock.elapsedRealtime(); feedback() }
@@ -267,11 +281,12 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
 
             // Kết quả lượt giải
             result?.let { (time, mv) ->
-                ElevatedCard(Modifier.align(Alignment.Center).widthIn(max = 340.dp).padding(24.dp)) {
-                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Giải xong!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(TimerStats.format(time), fontSize = 44.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.secondary)
+                Surface(Modifier.align(Alignment.Center).widthIn(max = 340.dp).padding(24.dp), shape = RoundedCornerShape(32.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), shadowElevation = 12.dp) {
+                    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Palette.Yellow, modifier = Modifier.size(40.dp))
+                        Text("Giải xong!", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
+                        TimerDigits(TimerStats.format(time), 48.sp, MaterialTheme.colorScheme.secondary)
                         val tps = if (time > 0) mv * 1000.0 / time else 0.0
                         Text("$mv nước · ${"%.1f".format(tps)} nước/giây")
                         val best = app.prefs.virtualBest(n)
@@ -280,8 +295,8 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                             color = if (newRecord) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
-                            Button(onClick = { scramble() }, contentPadding = TightPadding) { Text("Xáo tiếp") }
-                            OutlinedButton(onClick = { result = null }, contentPadding = TightPadding) { Text("Đóng") }
+                            BigButton("Xáo tiếp", { scramble() }, icon = Icons.Rounded.Shuffle, kind = BtnKind.ACCENT)
+                            BigButton("Đóng", { result = null }, kind = BtnKind.OUTLINE)
                         }
                     }
                 }
@@ -294,7 +309,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
 private fun RoundIcon(icon: ImageVector, label: String, enabled: Boolean = true, dim: Boolean = false, onClick: () -> Unit) {
     IconButton(
         onClick = onClick, enabled = enabled,
-        modifier = Modifier.size(44.dp).background(Color(0x66000000), RoundedCornerShape(22.dp)),
+        modifier = Modifier.size(44.dp).background(Color.White.copy(alpha = 0.10f), CircleShape).border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
     ) {
         Icon(icon, contentDescription = label, tint = when {
             !enabled -> Color(0x55FFFFFF)
