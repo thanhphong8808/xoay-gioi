@@ -2,36 +2,133 @@ package vn.xoaygioi.render
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.opengl.GLSurfaceView
+import android.graphics.SurfaceTexture
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
 import android.opengl.Matrix
+import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.TextureView
 import vn.xoaygioi.cube.Geometry
 import vn.xoaygioi.cube.Move
 import vn.xoaygioi.cube.Notation
-import javax.microedition.khronos.egl.EGL10
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.egl.EGLDisplay
 import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * View OpenGL hiển thị khối. Vuốt trên một mảnh = xoay lớp chứa mảnh đó theo hướng vuốt;
- * vuốt ngoài khối = xoay góc nhìn.
+ * View OpenGL hiển thị khối, dùng TextureView (hiển thị đúng trong vùng cuộn và trên mọi phiên bản Android,
+ * không làm đen nền như SurfaceView trên Android cũ).
+ * Vuốt trên một mảnh = xoay lớp chứa mảnh đó theo hướng vuốt; vuốt ngoài khối = xoay góc nhìn.
  */
 @SuppressLint("ViewConstructor")
-class CubeGLView(context: Context, val model: CubeModel) : GLSurfaceView(context) {
+class CubeGLView(context: Context, val model: CubeModel) : TextureView(context), TextureView.SurfaceTextureListener {
 
     private val renderer = CubeRenderer(model)
+    private var thread: RenderThread? = null
 
     init {
-        setEGLContextClientVersion(2)
-        setEGLConfigChooser(MsaaChooser())
-        setRenderer(renderer)
-        renderMode = RENDERMODE_WHEN_DIRTY
-        renderer.onFrameRequest = { requestRender() }
-        model.renderRequester = { requestRender() }
+        isOpaque = true
+        surfaceTextureListener = this
+        renderer.onFrameRequest = { thread?.request() }
+        model.renderRequester = { thread?.request() }
         contentDescription = "Khối Rubik 3D. Vuốt trên khối để xoay một lớp, vuốt ra ngoài để xoay góc nhìn."
     }
+
+    fun requestRender() { thread?.request() }
+    fun onResume() { thread?.request() }
+    fun onPause() {}
+
+    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+        thread = RenderThread(st).also { it.resize(w, h); it.start() }
+    }
+
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) { thread?.resize(w, h) }
+
+    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+        thread?.finish(); thread = null
+        return true
+    }
+
+    override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+
+    /** Luồng vẽ riêng với EGL14: chỉ vẽ khi có yêu cầu hoặc đang có animation (tối đa ~60 khung/giây). */
+    private inner class RenderThread(private val st: SurfaceTexture) : Thread("cube-gl") {
+        private val lock = Object()
+        private var running = true
+        private var dirty = true
+        private var width = 1
+        private var height = 1
+        private var sizeChanged = true
+
+        fun request() = synchronized(lock) { dirty = true; lock.notifyAll() }
+        fun resize(w: Int, h: Int) = synchronized(lock) { width = w; height = h; sizeChanged = true; dirty = true; lock.notifyAll() }
+        fun finish() {
+            synchronized(lock) { running = false; lock.notifyAll() }
+            try { join(1500) } catch (_: InterruptedException) {}
+        }
+
+        override fun run() {
+            val dpy: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            val ver = IntArray(2)
+            if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) return
+            val config = chooseConfig(dpy) ?: return
+            val ctx: EGLContext = EGL14.eglCreateContext(dpy, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
+            val surf: EGLSurface = EGL14.eglCreateWindowSurface(dpy, config, st, intArrayOf(EGL14.EGL_NONE), 0)
+            if (surf == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) {
+                EGL14.eglDestroyContext(dpy, ctx); EGL14.eglTerminate(dpy); return
+            }
+            renderer.onSurfaceCreated(null, null)
+            var last = 0L
+            try {
+                while (true) {
+                    var resized = false
+                    var w = 0; var h = 0
+                    synchronized(lock) {
+                        while (running && !dirty) lock.wait()
+                        if (!running) return
+                        dirty = false
+                        if (sizeChanged) { sizeChanged = false; resized = true; w = width; h = height }
+                    }
+                    if (resized) renderer.onSurfaceChanged(null, w, h)
+                    val wait = 16 - (SystemClock.uptimeMillis() - last)
+                    if (wait > 0) Thread.sleep(wait)
+                    last = SystemClock.uptimeMillis()
+                    renderer.onDrawFrame(null)
+                    EGL14.eglSwapBuffers(dpy, surf)
+                }
+            } catch (_: InterruptedException) {
+            } finally {
+                EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                EGL14.eglDestroySurface(dpy, surf)
+                EGL14.eglDestroyContext(dpy, ctx)
+                EGL14.eglTerminate(dpy)
+            }
+        }
+
+        /** Ưu tiên khử răng cưa 4x, không có thì dùng cấu hình thường. */
+        private fun chooseConfig(dpy: EGLDisplay): EGLConfig? {
+            val base = intArrayOf(
+                EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+                EGL14.EGL_DEPTH_SIZE, 16, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            )
+            val tries = listOf(
+                base + intArrayOf(EGL14.EGL_SAMPLE_BUFFERS, 1, EGL14.EGL_SAMPLES, 4, EGL14.EGL_NONE),
+                base + intArrayOf(EGL14.EGL_NONE),
+                intArrayOf(EGL14.EGL_DEPTH_SIZE, 16, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_NONE),
+            )
+            for (attrs in tries) {
+                val configs = arrayOfNulls<EGLConfig>(1)
+                val num = IntArray(1)
+                if (EGL14.eglChooseConfig(dpy, attrs, 0, configs, 0, 1, num, 0) && num[0] > 0 && configs[0] != null) return configs[0]
+            }
+            return null
+        }
+    }
+
+    // ------------------------------------------------------------------ chạm và vuốt
 
     private var downX = 0f
     private var downY = 0f
@@ -75,12 +172,16 @@ class CubeGLView(context: Context, val model: CubeModel) : GLSurfaceView(context
         return true
     }
 
-    /** Bắn tia từ điểm chạm, tìm mặt và mảnh bị chạm trên hộp [-1, 1]³. */
-    private fun pick(sx: Float, sy: Float): Hit? {
+    private fun currentVp(): FloatArray {
         val vp = FloatArray(16)
         synchronized(renderer.lastVp) { System.arraycopy(renderer.lastVp, 0, vp, 0, 16) }
+        return vp
+    }
+
+    /** Bắn tia từ điểm chạm, tìm mặt và mảnh bị chạm trên hộp [-1, 1]³. */
+    private fun pick(sx: Float, sy: Float): Hit? {
         val inv = FloatArray(16)
-        if (!Matrix.invertM(inv, 0, vp, 0)) return null
+        if (!Matrix.invertM(inv, 0, currentVp(), 0)) return null
         val nx = 2f * sx / width - 1f
         val ny = 1f - 2f * sy / height
         val near = unproject(inv, nx, ny, -1f)
@@ -115,10 +216,8 @@ class CubeGLView(context: Context, val model: CubeModel) : GLSurfaceView(context
     }
 
     private fun toScreen(p: FloatArray): FloatArray {
-        val vp = FloatArray(16)
-        synchronized(renderer.lastVp) { System.arraycopy(renderer.lastVp, 0, vp, 0, 16) }
         val out = FloatArray(4)
-        Matrix.multiplyMV(out, 0, vp, 0, floatArrayOf(p[0], p[1], p[2], 1f), 0)
+        Matrix.multiplyMV(out, 0, currentVp(), 0, floatArrayOf(p[0], p[1], p[2], 1f), 0)
         return floatArrayOf((out[0] / out[3] + 1f) / 2f * width, (1f - out[1] / out[3]) / 2f * height)
     }
 
@@ -147,26 +246,5 @@ class CubeGLView(context: Context, val model: CubeModel) : GLSurfaceView(context
         val layer = when (axis) { 0 -> h.x; 1 -> h.y; else -> h.z }
         val n = model.state.n
         return Move(axis, layer, layer, q, Notation.labelFor(n, axis, layer, layer, q))
-    }
-
-    /** Ưu tiên khử răng cưa 4x, không có thì dùng cấu hình thường. */
-    private class MsaaChooser : EGLConfigChooser {
-        override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
-            val withMsaa = intArrayOf(
-                EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16,
-                EGL10.EGL_RENDERABLE_TYPE, 4, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, 4, EGL10.EGL_NONE,
-            )
-            val plain = intArrayOf(
-                EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16,
-                EGL10.EGL_RENDERABLE_TYPE, 4, EGL10.EGL_NONE,
-            )
-            val minimal = intArrayOf(EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, 4, EGL10.EGL_NONE)
-            for (attrs in listOf(withMsaa, plain, minimal)) {
-                val num = IntArray(1)
-                val configs = arrayOfNulls<EGLConfig>(1)
-                if (egl.eglChooseConfig(display, attrs, configs, 1, num) && num[0] > 0 && configs[0] != null) return configs[0]!!
-            }
-            throw IllegalStateException("Không tìm được cấu hình OpenGL ES 2.0")
-        }
     }
 }

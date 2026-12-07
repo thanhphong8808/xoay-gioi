@@ -150,8 +150,8 @@ fun AssistantScreen(app: AppState, start: String?) {
                 CubeSurface(model, Modifier.fillMaxWidth().aspectRatioSquare())
                 CubeNet(3, IntArray(54) { candidate[it] }, Modifier.padding(vertical = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { phase = Phase.MODE }, modifier = Modifier.weight(1f)) { Text("Đúng rồi, tiếp tục") }
-                    OutlinedButton(onClick = { paint = IntArray(54) { candidate[it] }; phase = Phase.PAINT }, modifier = Modifier.weight(1f)) { Text("Sửa lại") }
+                    Button(onClick = { phase = Phase.MODE }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Đúng rồi, tiếp tục") }
+                    OutlinedButton(onClick = { paint = IntArray(54) { candidate[it] }; phase = Phase.PAINT }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Sửa lại") }
                 }
             }
             Phase.MODE -> {
@@ -227,8 +227,8 @@ private fun PaintPanel(
     }
     CubeNet(3, paint, errors = errors, onTap = onTap)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Button(onClick = onCheck, modifier = Modifier.weight(1f)) { Text("Kiểm tra") }
-        OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) { Text("Xoá hết") }
+        Button(onClick = onCheck, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Kiểm tra") }
+        OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Xoá hết") }
         TextButton(onClick = onBack) { Text("Quay lại") }
     }
     Text("Mẹo: tên màu của ô đang chọn là ${CubeColors.NAMES_VI[color]}.", style = MaterialTheme.typography.bodySmall)
@@ -299,17 +299,17 @@ private fun GuidePanel(app: AppState, s: Session, onReenter: () -> Unit, onNew: 
                 Text(m.label, fontSize = 40.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.secondary)
                 Text(MoveText.describe(m.label))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    OutlinedButton(onClick = ::back, enabled = s.moveIdx > 0, modifier = Modifier.weight(1f)) { Text("◀ Lùi") }
-                    Button(onClick = ::doMove, modifier = Modifier.weight(2f)) { Text("Đã xoay xong ▶") }
+                    OutlinedButton(onClick = ::back, enabled = s.moveIdx > 0, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("◀ Lùi") }
+                    Button(onClick = ::doMove, modifier = Modifier.weight(2f), contentPadding = TightPadding) { Text("Đã xoay xong ▶") }
                 }
             }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (s.hint < 4) FilledTonalButton(onClick = { s.hint++ }, modifier = Modifier.weight(1f)) {
+        if (s.hint < 4) FilledTonalButton(onClick = { s.hint++ }, modifier = Modifier.weight(1f), contentPadding = TightPadding) {
             Text(when (s.hint) { 1 -> "Gợi ý thêm"; 2 -> "Cho xem các nước"; else -> "Chỉ từng nước" })
         }
-        Button(onClick = ::finishStep, modifier = Modifier.weight(1f)) { Text("Tôi đã làm xong bước này") }
+        Button(onClick = ::finishStep, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Tôi đã làm xong bước này") }
     }
     TextButton(onClick = onReenter) { Text("Khối thật của tôi khác hình này") }
     TextButton(onClick = onNew) { Text("Bắt đầu lại") }

@@ -187,8 +187,8 @@ private fun LessonScreen(app: AppState, lesson: Lesson, autoPractice: Boolean, o
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                OutlinedButton(onClick = { card-- }, enabled = card > 0, modifier = Modifier.weight(1f)) { Text("◀ Trước") }
-                OutlinedButton(onClick = { card++ }, enabled = card < lesson.cards.size - 1, modifier = Modifier.weight(1f)) { Text("Tiếp ▶") }
+                OutlinedButton(onClick = { card-- }, enabled = card > 0, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("◀ Trước") }
+                OutlinedButton(onClick = { card++ }, enabled = card < lesson.cards.size - 1, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Tiếp ▶") }
             }
             lesson.algorithm?.let {
                 Text("Thuật toán của bài", style = MaterialTheme.typography.labelLarge)
@@ -214,9 +214,9 @@ private fun LessonScreen(app: AppState, lesson: Lesson, autoPractice: Boolean, o
                     } else {
                         model.reset(CubeState.solved(3)); lesson.demo?.let { d -> parseOrNull(d, 3)?.let { model.enqueue(it) } }
                     }
-                }, modifier = Modifier.weight(1f)) { Text("Xem mẫu") }
-                if (lesson.practice != PracticeKind.NONE) Button(onClick = { startPractice() }, modifier = Modifier.weight(1f)) { Text("Thực hành") }
-                else Button(onClick = { app.prefs.setLessonDone(lesson.id); onClose() }, modifier = Modifier.weight(1f)) { Text("Đã hiểu") }
+                }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Xem mẫu") }
+                if (lesson.practice != PracticeKind.NONE) Button(onClick = { startPractice() }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Thực hành") }
+                else Button(onClick = { app.prefs.setLessonDone(lesson.id); onClose() }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Đã hiểu") }
             }
         } else {
             message?.let {
@@ -248,16 +248,16 @@ private fun LessonScreen(app: AppState, lesson: Lesson, autoPractice: Boolean, o
                         FilledTonalButton(onClick = {
                             usedHint = true
                             if (hintLevel < 2) hintLevel++ else LblSolver.nextStep(cube)?.let { model.enqueue(it.moves) }
-                        }, modifier = Modifier.weight(1f)) { Text(if (hintLevel < 2) "Gợi ý" else "Làm giúp bước này") }
-                        OutlinedButton(onClick = { startPractice() }, modifier = Modifier.weight(1f)) { Text("Tình huống khác") }
+                        }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text(if (hintLevel < 2) "Gợi ý" else "Làm giúp bước này") }
+                        OutlinedButton(onClick = { startPractice() }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Tình huống khác") }
                     }
                 }
                 PracticeKind.NONE -> {}
             }
             if (!success) MovePad(3) { t -> model.enqueue(Notation.move(t, 3), byUser = true) }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { startPractice() }, modifier = Modifier.weight(1f)) { Text("Luyện thêm") }
-                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Về danh sách bài") }
+                Button(onClick = { startPractice() }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Luyện thêm") }
+                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Về danh sách bài") }
             }
             TextButton(onClick = { practicing = false; model.reset(CubeState.solved(3)); cube = model.state }) { Text("Xem lại lý thuyết") }
         }

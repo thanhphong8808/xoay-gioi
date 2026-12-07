@@ -182,6 +182,9 @@ fun CubeNet(n: Int, colors: IntArray, modifier: Modifier = Modifier, errors: Set
     }
 }
 
+/** Lề trong gọn cho nút đặt cạnh nhau, tránh chữ bị xuống dòng trên máy màn hình hẹp. */
+val TightPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+
 fun parseOrNull(text: String, n: Int) = try { Notation.parse(text, n) } catch (e: Exception) { null }
 
 @Composable

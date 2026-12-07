@@ -73,16 +73,16 @@ fun PlaygroundScreen(app: AppState) {
                 model.applyNow(alg); cube = model.state; history.clear(); scrambled = true
                 app.playgroundStates[n] = cube
                 message = "Đã xáo trộn. Hãy thử giải, hoặc mở tab Trợ lý để được chỉ từng bước."
-            }, modifier = Modifier.weight(1f)) { Text("Xáo trộn") }
+            }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Xáo trộn") }
             OutlinedButton(onClick = {
                 model.reset(CubeState.solved(n)); cube = model.state; history.clear(); scrambled = false
                 app.playgroundStates[n] = cube
                 message = "Khối đã về trạng thái giải xong."
-            }, modifier = Modifier.weight(1f)) { Text("Đặt lại") }
+            }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Đặt lại") }
             OutlinedButton(onClick = {
                 val last = history.removeLastOrNull()
                 if (last != null && !model.isBusy) model.enqueue(last.inverse())
-            }, enabled = history.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Hoàn tác") }
+            }, enabled = history.isNotEmpty(), modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Hoàn tác") }
         }
         MovePad(n) { t ->
             val m = Notation.move(t, n)

@@ -151,7 +151,7 @@ fun TimerScreen(app: AppState) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Stat("Tốt nhất", TimerStats.format(TimerStats.best(solves)))
+            Stat("Tốt nhất", if (solves.isEmpty()) "–" else TimerStats.format(TimerStats.best(solves)))
             Stat("ao5", TimerStats.format(TimerStats.average(solves, 5)))
             Stat("ao12", TimerStats.format(TimerStats.average(solves, 12)))
             Stat("Số lượt", solves.size.toString())
