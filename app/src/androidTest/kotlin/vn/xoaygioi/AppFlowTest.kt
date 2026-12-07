@@ -93,8 +93,7 @@ class AppFlowTest {
         rule.onNodeWithText("Khối ảo").performClick(); rule.waitForIdle()
         click("Chơi toàn màn hình")
         rule.onNodeWithContentDescription("Thoát toàn màn hình").assertExists()
-        rule.onNodeWithText("Xáo trộn").performClick(); rule.waitForIdle()
-        rule.onNodeWithText("Đã xáo", substring = true).assertExists()
+        // Vuốt khi chưa xáo (đồng hồ chưa chạy, giao diện đứng yên để test đọc được)
         Thread.sleep(1500) // chờ khối vẽ khung đầu tiên thì mới chạm chọn được mảnh
         val cube = rule.onNodeWithContentDescription("Khối Rubik 3D toàn màn hình")
         var ok = false
@@ -105,12 +104,15 @@ class AppFlowTest {
             if (exists("1 nước")) { ok = true; break }
         }
         assertTrue("Vuốt trên khối không xoay được lớp nào", ok)
-        // Nước đầu tiên đã bật đồng hồ
-        rule.onNodeWithText("Đã xáo", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Đang xoay tự do", substring = true).assertExists()
         rule.onNodeWithContentDescription("Hoàn tác").performClick(); rule.waitForIdle()
         rule.waitUntil(3_000) { exists("2 nước") }
         rule.onNodeWithContentDescription("Tắt tiếng xoay").performClick(); rule.waitForIdle()
         rule.onNodeWithContentDescription("Bật tiếng xoay").performClick(); rule.waitForIdle()
+        // Xáo: chờ nước đầu tiên mới bấm giờ
+        rule.onNodeWithText("Xáo trộn").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Đã xáo", substring = true).assertExists()
+        rule.onNodeWithText("0 nước").assertExists()
         rule.onNodeWithContentDescription("Thoát toàn màn hình").performClick(); rule.waitForIdle()
         rule.onNodeWithText("Chơi toàn màn hình").assertExists()
     }
