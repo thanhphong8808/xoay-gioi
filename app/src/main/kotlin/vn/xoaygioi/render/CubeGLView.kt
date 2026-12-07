@@ -76,7 +76,7 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
             if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) return
             val config = chooseConfig(dpy) ?: return
             val ctx: EGLContext = EGL14.eglCreateContext(dpy, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
-            val surf: EGLSurface = EGL14.eglCreateWindowSurface(dpy, config, st, intArrayOf(EGL14.EGL_NONE), 0)
+            var surf: EGLSurface = EGL14.eglCreateWindowSurface(dpy, config, st, intArrayOf(EGL14.EGL_NONE), 0)
             if (surf == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) {
                 EGL14.eglDestroyContext(dpy, ctx); EGL14.eglTerminate(dpy); return
             }
@@ -92,7 +92,15 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
                         dirty = false
                         if (sizeChanged) { sizeChanged = false; resized = true; w = width; h = height }
                     }
-                    if (resized) renderer.onSurfaceChanged(null, w, h)
+                    if (resized) {
+                        // Bề mặt EGL giữ kích thước cũ khi view đổi cỡ (xoay ngang/dọc): tạo lại theo kích thước mới
+                        st.setDefaultBufferSize(w, h)
+                        EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                        EGL14.eglDestroySurface(dpy, surf)
+                        surf = EGL14.eglCreateWindowSurface(dpy, config, st, intArrayOf(EGL14.EGL_NONE), 0)
+                        if (surf == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) return
+                        renderer.onSurfaceChanged(null, w, h)
+                    }
                     val wait = 16 - (SystemClock.uptimeMillis() - last)
                     if (wait > 0) Thread.sleep(wait)
                     last = SystemClock.uptimeMillis()

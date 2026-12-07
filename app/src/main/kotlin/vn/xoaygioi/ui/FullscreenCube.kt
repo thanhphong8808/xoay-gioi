@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -186,7 +189,8 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
     BackHandler(onBack = onExit)
 
     MaterialTheme(colorScheme = FullscreenColors) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val landscape = maxWidth > maxHeight
             CubeSurface(model, Modifier.fillMaxSize(), description = "Khối Rubik 3D toàn màn hình", controls = false)
 
             // Thanh trên
@@ -196,8 +200,9 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             ) {
                 RoundIcon(Icons.Filled.Close, "Thoát toàn màn hình", onClick = onExit)
                 Spacer(Modifier.size(4.dp))
-                for (size in 3..5) FilterChip(selected = n == size, enabled = !running, onClick = { switchSize(size) },
-                    label = { Text("${size}x$size") }, modifier = Modifier.padding(horizontal = 2.dp))
+                FilterChip(selected = true, enabled = !running, onClick = { switchSize(if (n >= 5) 3 else n + 1) },
+                    label = { Text("Khối ${n}x$n", fontWeight = FontWeight.Bold) },
+                    modifier = Modifier.semantics { contentDescription = "Đổi kích thước khối, đang là ${n}x$n" })
                 Spacer(Modifier.weight(1f))
                 RoundIcon(if (sound) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, if (sound) "Tắt tiếng xoay" else "Bật tiếng xoay") {
                     sound = !sound; app.prefs.turnSound = sound
@@ -210,13 +215,17 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             }
 
             // Đồng hồ và số nước
-            Column(Modifier.align(Alignment.TopCenter).padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                if (landscape) Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 60.dp).widthIn(max = 200.dp)
+                else Modifier.align(Alignment.TopCenter).padding(top = 64.dp),
+                horizontalAlignment = if (landscape) Alignment.Start else Alignment.CenterHorizontally,
+            ) {
                 val elapsed = when {
                     running -> now - startMs
                     result != null -> result!!.first
                     else -> 0L
                 }
-                Text(TimerStats.format(elapsed), fontSize = 40.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
+                Text(TimerStats.format(elapsed), fontSize = if (landscape) 32.sp else 40.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
                     color = if (running) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("$moves nước", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val status = when {
@@ -226,16 +235,18 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
                     !solved && result == null -> "Đang xoay tự do (bấm Xáo trộn để tính giờ)."
                     else -> ""
                 }
-                if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp))
+                if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = if (landscape) TextAlign.Start else TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = if (landscape) 0.dp else 24.dp))
             }
 
             // Hướng dẫn cử chỉ (ẩn sau nước đầu tiên)
             if (showHelp && result == null) Text(
                 "Vuốt trên khối để xoay một lớp\nKéo 2 ngón để xoay góc nhìn · chụm/mở để phóng to\nChạm đúp để về góc nhìn chuẩn",
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 24.dp, end = 24.dp)
+                (if (landscape) Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 76.dp).widthIn(max = 210.dp)
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 24.dp, end = 24.dp))
                     .background(Color(0xAA000000), RoundedCornerShape(12.dp)).padding(10.dp),
-                color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center,
+                color = Color.White, fontSize = if (landscape) 12.sp else 13.sp, textAlign = if (landscape) TextAlign.Start else TextAlign.Center,
             )
 
             // Thanh dưới
