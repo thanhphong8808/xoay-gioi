@@ -3,6 +3,11 @@ package vn.xoaygioi.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +39,7 @@ import vn.xoaygioi.render.CubeModel
 
 /** Khối ảo tự do 3x3 / 4x4 / 5x5: vuốt hoặc bấm nút để xoay, xáo trộn, hoàn tác. */
 @Composable
-fun PlaygroundScreen(app: AppState) {
+fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}) {
     val model = app.playground
     var n by remember { mutableIntStateOf(model.state.n) }
     var cube by remember { mutableStateOf(model.state) }
@@ -44,13 +49,14 @@ fun PlaygroundScreen(app: AppState) {
     var scrambled by remember { mutableStateOf(false) }
 
     DisposableEffect(model) {
-        model.listener = CubeModel.Listener { m, s, byUser ->
+        val mine = CubeModel.Listener { m, s, byUser ->
             cube = s
             if (byUser) history.add(m)
             if (scrambled && s.isSolved()) { message = "Tuyệt vời! Bạn đã giải xong khối ${s.n}x${s.n}."; scrambled = false }
             app.playgroundStates[s.n] = s
         }
-        onDispose { model.listener = null }
+        model.listener = mine
+        onDispose { if (model.listener === mine) model.listener = null }
     }
 
     fun switchSize(size: Int) {
@@ -66,6 +72,11 @@ fun PlaygroundScreen(app: AppState) {
             for (size in 3..5) FilterChip(selected = n == size, onClick = { switchSize(size) }, label = { Text("${size}x$size") })
         }
         CubeSurface(model, Modifier.fillMaxWidth().aspectRatioSquare())
+        Button(onClick = onFullscreen, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Icon(Icons.Filled.Fullscreen, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text("Chơi toàn màn hình", fontWeight = FontWeight.Bold)
+        }
         Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = {

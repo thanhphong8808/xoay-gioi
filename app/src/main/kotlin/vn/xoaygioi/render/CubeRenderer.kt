@@ -71,9 +71,18 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
         width = max(1, w); height = max(1, h)
         GLES20.glViewport(0, 0, width, height)
+        projZoom = -1f
+    }
+
+    private var projZoom = -1f
+
+    private fun updateProjection() {
+        val z = model.zoom.coerceIn(0.5f, 2f)
+        if (z == projZoom) return
+        projZoom = z
         val aspect = width.toFloat() / height
         val dist = 7f
-        val t = 2.4f / dist / min(aspect, 1f)
+        val t = 2.4f / dist / min(aspect, 1f) / z
         val fovY = Math.toDegrees(2.0 * atan(t.toDouble())).toFloat()
         Matrix.perspectiveM(proj, 0, fovY, aspect, 0.5f, 30f)
     }
@@ -82,6 +91,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
         val now = System.nanoTime()
         val (state, a, p) = model.frame(now)
         val viewMoving = model.stepView(now)
+        updateProjection()
         val bg = model.background
         GLES20.glClearColor(bg[0], bg[1], bg[2], 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)

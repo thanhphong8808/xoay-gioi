@@ -21,6 +21,18 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("inspection", false)
         set(v) = sp.edit().putBoolean("inspection", v).apply()
 
+    var turnSound: Boolean
+        get() = sp.getBoolean("turn_sound", true)
+        set(v) = sp.edit().putBoolean("turn_sound", v).apply()
+
+    var turnHaptic: Boolean
+        get() = sp.getBoolean("turn_haptic", true)
+        set(v) = sp.edit().putBoolean("turn_haptic", v).apply()
+
+    /** Kỷ lục giải trên khối ảo toàn màn hình (ms), -1 nếu chưa có. */
+    fun virtualBest(n: Int) = sp.getLong("vbest_$n", -1L)
+    fun setVirtualBest(n: Int, ms: Long) = sp.edit().putLong("vbest_$n", ms).apply()
+
     fun solves(n: Int): List<Solve> {
         val raw = sp.getString("solves_$n", null) ?: return emptyList()
         return try {

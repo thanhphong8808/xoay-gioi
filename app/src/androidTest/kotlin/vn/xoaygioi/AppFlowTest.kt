@@ -1,6 +1,10 @@
 package vn.xoaygioi
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -83,5 +87,31 @@ class AppFlowTest {
         click("Ký hiệu nước đi")
         click("Thực hành")
         rule.onNodeWithText("Hãy làm nước:").assertExists()
+    }
+
+    @Test fun fullscreenCubeTurnsAndTimes() {
+        rule.onNodeWithText("Khối ảo").performClick(); rule.waitForIdle()
+        click("Chơi toàn màn hình")
+        rule.onNodeWithContentDescription("Thoát toàn màn hình").assertExists()
+        rule.onNodeWithText("Xáo trộn").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Đã xáo", substring = true).assertExists()
+        Thread.sleep(1500) // chờ khối vẽ khung đầu tiên thì mới chạm chọn được mảnh
+        val cube = rule.onNodeWithContentDescription("Khối Rubik 3D toàn màn hình")
+        var ok = false
+        for ((fx, fy) in listOf(0.5f to 0.52f, 0.42f to 0.56f, 0.58f to 0.56f, 0.5f to 0.45f, 0.45f to 0.6f)) {
+            cube.performTouchInput { swipe(Offset(width * fx, height * fy), Offset(width * fx, height * fy - height * 0.12f), 250) }
+            rule.waitForIdle()
+            Thread.sleep(400)
+            if (exists("1 nước")) { ok = true; break }
+        }
+        assertTrue("Vuốt trên khối không xoay được lớp nào", ok)
+        // Nước đầu tiên đã bật đồng hồ
+        rule.onNodeWithText("Đã xáo", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Hoàn tác").performClick(); rule.waitForIdle()
+        rule.waitUntil(3_000) { exists("2 nước") }
+        rule.onNodeWithContentDescription("Tắt tiếng xoay").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Bật tiếng xoay").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Thoát toàn màn hình").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Chơi toàn màn hình").assertExists()
     }
 }

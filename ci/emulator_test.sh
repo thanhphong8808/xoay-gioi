@@ -48,6 +48,15 @@ tap_desc "Về góc nhìn chuẩn"; sleep 2
 adb exec-out screencap -p > "$OUT/api${API}_playground_reset.png"
 if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay góc nhìn"; fail=1; fi
 shot timer timer
+shot fullscreen fullscreen 7
+# Xoay ngang khi đang toàn màn hình
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 4
+adb exec-out screencap -p > "$OUT/api${API}_fullscreen_landscape.png"
+adb shell settings put system user_rotation 0
+sleep 2
+if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay ngang"; fail=1; fi
 
 # 2. Tự kiểm tra solver ngay trên máy (300 trạng thái, cả 2 bộ giải)
 adb logcat -c

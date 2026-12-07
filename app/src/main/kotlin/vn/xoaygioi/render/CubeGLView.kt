@@ -142,6 +142,15 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
 
     private var moved = false
     private var lastTapMs = 0L
+    private var startSpan = 0f
+    private var startZoom = 1f
+
+    /** Khoảng cách giữa 2 ngón đầu tiên (bỏ qua ngón đang nhấc lên). */
+    private fun span(e: MotionEvent, skip: Int = -1): Float {
+        val idx = (0 until e.pointerCount).filter { it != skip }
+        if (idx.size < 2) return 0f
+        return hypot(e.getX(idx[0]) - e.getX(idx[1]), e.getY(idx[0]) - e.getY(idx[1]))
+    }
 
     /** Điểm giữa các ngón đang chạm (xoay bằng 2 ngón). */
     private fun cx(e: MotionEvent): Float { var x = 0f; for (i in 0 until e.pointerCount) x += e.getX(i); return x / e.pointerCount }
@@ -162,12 +171,14 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
                 // Ngón thứ hai: luôn chuyển sang xoay góc nhìn (nếu chưa kịp xoay lớp)
                 if (!decided) { decided = true; hit = null; orbiting = true }
                 lastX = cx(e); lastY = cy(e); moved = true
+                startSpan = span(e); startZoom = model.zoom
             }
             MotionEvent.ACTION_POINTER_UP -> {
                 // tính lại điểm giữa không gồm ngón vừa nhấc, tránh góc nhìn bị giật
                 var x = 0f; var y = 0f; var c = 0
                 for (i in 0 until e.pointerCount) if (i != e.actionIndex) { x += e.getX(i); y += e.getY(i); c++ }
                 if (c > 0) { lastX = x / c; lastY = y / c }
+                startSpan = span(e, e.actionIndex); startZoom = model.zoom
             }
             MotionEvent.ACTION_MOVE -> {
                 val x = cx(e); val y = cy(e)
@@ -176,6 +187,9 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
                     model.viewAnim = null
                     model.yaw = model.yaw + (x - lastX) * 0.35f
                     model.pitch = (model.pitch + (y - lastY) * 0.3f).coerceIn(-80f, 80f)
+                    if (e.pointerCount >= 2 && startSpan > slop) {
+                        model.zoom = (startZoom * span(e) / startSpan).coerceIn(0.6f, 1.8f)
+                    }
                     requestRender()
                 } else if (!decided) {
                     val dx = e.x - downX; val dy = e.y - downY

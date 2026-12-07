@@ -31,6 +31,10 @@ class CubeModel(initial: CubeState) {
     @Volatile var hint: Move? = null; set(v) { field = v; requestRender() }
     @Volatile var interactive = true
     @Volatile var speed = 1f
+    /** Phóng to (>1) / thu nhỏ (<1), chỉnh bằng 2 ngón. */
+    @Volatile var zoom = 1f
+    /** Gọi ngay khi người chơi ra một nước (trên luồng giao diện), dùng cho tiếng xoay, rung, bấm giờ. */
+    var onUserTurn: ((Move) -> Unit)? = null
     /** Góc nhìn (độ). */
     @Volatile var yaw = DEFAULT_YAW
     @Volatile var pitch = DEFAULT_PITCH
@@ -53,6 +57,7 @@ class CubeModel(initial: CubeState) {
         // về góc gần nhất tương đương với góc chuẩn (không quay vòng dài)
         val k = Math.round((yaw - DEFAULT_YAW) / 360f)
         viewAnim = ViewAnim(yaw, DEFAULT_YAW + 360f * k, pitch, DEFAULT_PITCH, System.nanoTime(), 420_000_000L)
+        zoom = 1f
         requestRender()
     }
 
@@ -86,6 +91,7 @@ class CubeModel(initial: CubeState) {
     }
 
     fun enqueue(move: Move, byUser: Boolean = false) {
+        if (byUser) onUserTurn?.invoke(move)
         synchronized(lock) { queue.addLast(Entry(move, byUser, gen)) }
         requestRender()
     }

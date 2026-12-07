@@ -39,12 +39,17 @@ fun XoayGioiApp(start: String? = null) {
     var tab by rememberSaveable {
         mutableStateOf(when (start) {
             "assistant", "guide" -> Tab.ASSISTANT
-            "playground" -> Tab.PLAYGROUND
+            "playground", "fullscreen" -> Tab.PLAYGROUND
             "timer" -> Tab.TIMER
             else -> Tab.LEARN
         })
     }
     val autostart = remember { mutableStateOf(start) }
+    var fullscreen by rememberSaveable { mutableStateOf(start == "fullscreen") }
+    if (fullscreen) {
+        FullscreenCube(app, autoScramble = autostart.value == "fullscreen", onExit = { fullscreen = false; autostart.value = null })
+        return
+    }
     MaterialTheme(colorScheme = AppColors) {
         Scaffold(
             bottomBar = {
@@ -62,7 +67,7 @@ fun XoayGioiApp(start: String? = null) {
                 when (tab) {
                     Tab.LEARN -> LearnScreen(app, autostart.value)
                     Tab.ASSISTANT -> AssistantScreen(app, autostart.value)
-                    Tab.PLAYGROUND -> PlaygroundScreen(app)
+                    Tab.PLAYGROUND -> PlaygroundScreen(app, onFullscreen = { fullscreen = true })
                     Tab.TIMER -> TimerScreen(app)
                 }
             }
