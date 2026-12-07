@@ -58,6 +58,26 @@ adb shell settings put system user_rotation 0
 sleep 2
 if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay ngang"; fail=1; fi
 
+# Quét camera: camera giả lập của máy ảo (kiểm tra mở camera, khung lưới, không crash)
+shot scan scan 9
+# Quét bằng ảnh giả lập: phải nhận đúng 100% khối
+adb logcat -c
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/vn.xoaygioi.MainActivity --es screen scan_demo >/dev/null
+sleep 3
+adb exec-out screencap -p > "$OUT/api${API}_scan_demo.png"
+for i in $(seq 1 45); do
+  SR=$(adb logcat -d -s XG_SCAN:I | grep -o "demo match=[a-z]* uncertain=[0-9]*" | tail -1)
+  [ -n "$SR" ] && break
+  sleep 2
+done
+echo "SCAN DEMO: ${SR:-không có kết quả}"
+echo "${SR:-none}" > "$OUT/api${API}_scan_demo.txt"
+case "$SR" in *"match=true"*) ;; *) echo "QUÉT DEMO THẤT BẠI"; fail=1;; esac
+sleep 2
+adb exec-out screencap -p > "$OUT/api${API}_scan_done.png"
+adb logcat -d -s XG_SCAN:* | tail -5
+
 # 2. Tự kiểm tra solver ngay trên máy (300 trạng thái, cả 2 bộ giải)
 adb logcat -c
 adb shell am force-stop $PKG
@@ -73,7 +93,7 @@ case "$R" in *"fail=0"*) ;; *) echo "SELFTEST THẤT BẠI"; fail=1;; esac
 adb exec-out screencap -p > "$OUT/api${API}_selftest.png"
 
 # 3. Test giao diện (Compose UI test)
-adb shell am instrument -w -r -e class vn.xoaygioi.AppFlowTest vn.xoaygioi.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/api${API}_uitest.txt"
+adb shell am instrument -w -r -e class vn.xoaygioi.AppFlowTest,vn.xoaygioi.ScanDemoTest vn.xoaygioi.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/api${API}_uitest.txt"
 if ! grep -q "^OK (" "$OUT/api${API}_uitest.txt"; then echo "TEST GIAO DIỆN THẤT BẠI"; fail=1; fi
 
 # 4. Logcat: không được có crash hay ANR của app

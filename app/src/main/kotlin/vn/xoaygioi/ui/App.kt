@@ -38,7 +38,7 @@ fun XoayGioiApp(start: String? = null) {
     val app = remember { AppState(context.applicationContext) }
     var tab by rememberSaveable {
         mutableStateOf(when (start) {
-            "assistant", "guide" -> Tab.ASSISTANT
+            "assistant", "guide", "scan", "scan_demo" -> Tab.ASSISTANT
             "playground", "fullscreen" -> Tab.PLAYGROUND
             "timer" -> Tab.TIMER
             else -> Tab.LEARN

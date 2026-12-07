@@ -56,7 +56,7 @@ import vn.xoaygioi.solver.QuickSolver
 import vn.xoaygioi.solver.SolveStep
 import vn.xoaygioi.solver.Stage
 
-private enum class Phase { CHOOSE, PAINT, CONFIRM, MODE, LOADING, GUIDE }
+private enum class Phase { CHOOSE, SCAN, PAINT, CONFIRM, MODE, LOADING, GUIDE }
 
 /** Một phiên hướng dẫn: danh sách bước, vị trí hiện tại, mức gợi ý. */
 private class Session(start: CubeState, val steps: List<SolveStep>, val quick: Boolean) {
@@ -87,6 +87,8 @@ fun AssistantScreen(app: AppState, start: String?) {
     var errors by remember { mutableStateOf(emptySet<Int>()) }
     var info by remember { mutableStateOf<String?>(null) }
     var session by remember { mutableStateOf<Session?>(null) }
+    /** Ô app chưa chắc màu sau khi quét camera (viền đỏ để người chơi so lại). */
+    var scanUncertain by remember { mutableStateOf(emptySet<Int>()) }
     LaunchedEffect(Unit) { model.interactive = false }
 
     fun startGuide(s: CubeState, quick: Boolean, hint: Int = 1) {
@@ -102,10 +104,15 @@ fun AssistantScreen(app: AppState, start: String?) {
     fun confirm(s: CubeState) {
         val r = Validator.validate(s)
         if (r.ok) { candidate = s; model.reset(s); errors = emptySet(); info = null; phase = Phase.CONFIRM }
-        else { errors = r.issues.flatMap { it.stickers }.toSet(); info = r.first?.message; paint = IntArray(54) { s[it] }; phase = Phase.PAINT }
+        else {
+            errors = r.issues.flatMap { it.stickers }.toSet() + scanUncertain
+            info = (if (scanUncertain.isNotEmpty()) "Quét xong nhưng có ô app chưa chắc màu (viền đỏ). " else "") + (r.first?.message ?: "")
+            paint = IntArray(54) { s[it] }; phase = Phase.PAINT
+        }
     }
 
     LaunchedEffect(start) {
+        if (start == "scan" || start == "scan_demo") phase = Phase.SCAN
         if (start == "guide") {
             val s = withContext(Dispatchers.Default) { QuickSolver.randomState() }
             startGuide(s, quick = false, hint = 4)
@@ -118,19 +125,27 @@ fun AssistantScreen(app: AppState, start: String?) {
             Phase.CHOOSE -> {
                 Text("Nhập trạng thái khối của bạn, app sẽ dẫn bạn giải từng bước.", Modifier.padding(vertical = 8.dp))
                 info?.let { InfoBox(it) }
+                ChoiceCard("Quét bằng camera", "Đưa lần lượt 6 mặt vào khung, app tự nhận màu và tự chụp. Nhanh nhất!") {
+                    scanUncertain = emptySet(); info = null; phase = Phase.SCAN
+                }
                 ChoiceCard("Tô màu theo khối thật", "Cầm khối tâm trắng ở dưới, tâm xanh lá hướng về bạn, rồi tô 6 mặt.") {
-                    paint = emptyPaint(); errors = emptySet(); info = null; phase = Phase.PAINT
+                    scanUncertain = emptySet(); paint = emptyPaint(); errors = emptySet(); info = null; phase = Phase.PAINT
                 }
                 ChoiceCard("Lấy khối 3x3 từ tab Khối ảo", "Dùng khối bạn vừa xoay hoặc xáo trong tab Khối ảo.") {
+                    scanUncertain = emptySet()
                     val s = app.playgroundStates[3] ?: app.playground.state.takeIf { it.n == 3 }
                     if (s == null || s.isSolved()) info = "Khối 3x3 trong tab Khối ảo đang giải xong. Hãy xáo trộn ở đó trước."
                     else confirm(s)
                 }
                 ChoiceCard("Xáo ngẫu nhiên để luyện", "App tạo một khối xáo trộn ngẫu nhiên. Bạn xáo khối thật giống vậy hoặc làm trên khối ảo.") {
+                    scanUncertain = emptySet()
                     scope.launch { confirm(withContext(Dispatchers.Default) { QuickSolver.randomState() }) }
                 }
-                ChoiceCard("Quét bằng camera", "Sắp có trong bản sau.", enabled = false) {}
             }
+            Phase.SCAN -> ScanPanel(app, demo = start == "scan_demo",
+                onDone = { r -> scanUncertain = r.uncertain; confirm(r.state) },
+                onCancel = { phase = Phase.CHOOSE },
+                onManual = { paint = emptyPaint(); errors = emptySet(); info = null; phase = Phase.PAINT })
             Phase.PAINT -> PaintPanel(paint, paintColor, errors, info,
                 onPick = { paintColor = it },
                 onTap = { i ->
@@ -148,7 +163,8 @@ fun AssistantScreen(app: AppState, start: String?) {
             Phase.CONFIRM -> {
                 Text("Khối của bạn trông như thế này phải không? Xoay khối ảo để so sánh.", Modifier.padding(vertical = 8.dp))
                 CubeSurface(model, Modifier.fillMaxWidth().aspectRatioSquare())
-                CubeNet(3, IntArray(54) { candidate[it] }, Modifier.padding(vertical = 8.dp))
+                if (scanUncertain.isNotEmpty()) InfoBox("Các ô viền đỏ là ô app chưa chắc màu. Hãy so với khối thật; nếu sai, bấm Sửa lại để chạm đổi màu.")
+                CubeNet(3, IntArray(54) { candidate[it] }, Modifier.padding(vertical = 8.dp), errors = scanUncertain)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { phase = Phase.MODE }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Đúng rồi, tiếp tục") }
                     OutlinedButton(onClick = { paint = IntArray(54) { candidate[it] }; phase = Phase.PAINT }, modifier = Modifier.weight(1f), contentPadding = TightPadding) { Text("Sửa lại") }

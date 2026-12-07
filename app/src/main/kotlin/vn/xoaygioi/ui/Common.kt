@@ -75,6 +75,8 @@ class AppState(context: Context) {
     val playground = CubeModel(CubeState.solved(3))
     val assistant = CubeModel(CubeState.solved(3))
     val lesson = CubeModel(CubeState.solved(3))
+    /** Hình 3D nhỏ chỉ mặt cần quét bằng camera. */
+    val scanGuide = CubeModel(CubeState.solved(3)).also { it.interactive = false }
     /** Trạng thái khối ảo theo kích thước, để đổi qua lại không mất. */
     val playgroundStates = HashMap<Int, CubeState>()
 }
