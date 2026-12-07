@@ -243,7 +243,7 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
             // Hướng dẫn cử chỉ (ẩn sau nước đầu tiên)
             if (showHelp && result == null) Text(
                 "Vuốt trên khối để xoay một lớp\nKéo 2 ngón để xoay góc nhìn · chụm/mở để phóng to\nChạm đúp để về góc nhìn chuẩn",
-                (if (landscape) Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 76.dp).widthIn(max = 210.dp)
+                (if (landscape) Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 12.dp).widthIn(max = 190.dp)
                 else Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 24.dp, end = 24.dp))
                     .background(Color(0xAA000000), RoundedCornerShape(12.dp)).padding(10.dp),
                 color = Color.White, fontSize = if (landscape) 12.sp else 13.sp, textAlign = if (landscape) TextAlign.Start else TextAlign.Center,
