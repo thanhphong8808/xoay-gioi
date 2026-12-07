@@ -3,6 +3,7 @@ package vn.xoaygioi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -30,6 +31,10 @@ class AppFlowTest {
         rule.onNodeWithText("Trợ lý giải khối 3x3").assertExists()
         rule.onNodeWithText("Khối ảo").performClick(); rule.waitForIdle()
         rule.onNodeWithText("Xáo trộn").assertExists()
+        for (d in listOf("Xoay khối sang phải", "Xoay khối sang trái", "Nghiêng để xem mặt trên", "Nghiêng để xem mặt dưới",
+            "Xoay một vòng để xem 4 mặt bên", "Về góc nhìn chuẩn")) {
+            rule.onNodeWithContentDescription(d).performClick(); rule.waitForIdle()
+        }
         rule.onNodeWithText("Timer").performClick(); rule.waitForIdle()
         rule.onNodeWithText("Quan sát 15 giây", substring = true).assertExists()
     }

@@ -73,7 +73,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
         GLES20.glViewport(0, 0, width, height)
         val aspect = width.toFloat() / height
         val dist = 7f
-        val t = 2.05f / dist / min(aspect, 1f)
+        val t = 2.4f / dist / min(aspect, 1f)
         val fovY = Math.toDegrees(2.0 * atan(t.toDouble())).toFloat()
         Matrix.perspectiveM(proj, 0, fovY, aspect, 0.5f, 30f)
     }
@@ -81,6 +81,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: GL10?) {
         val now = System.nanoTime()
         val (state, a, p) = model.frame(now)
+        val viewMoving = model.stepView(now)
         val bg = model.background
         GLES20.glClearColor(bg[0], bg[1], bg[2], 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
@@ -152,7 +153,7 @@ class CubeRenderer(private val model: CubeModel) : GLSurfaceView.Renderer {
             draw(tmp2, inMoving(x, y, z), stickerCount)
         }
 
-        if (a != null || hint != null || model.hasWork()) onFrameRequest?.invoke()
+        if (a != null || hint != null || viewMoving || model.hasWork()) onFrameRequest?.invoke()
     }
 
     private fun draw(m: FloatArray, moving: Boolean, count: Int) {

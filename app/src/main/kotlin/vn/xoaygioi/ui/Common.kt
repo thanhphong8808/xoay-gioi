@@ -14,6 +14,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.ThreeDRotation
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -68,9 +79,12 @@ class AppState(context: Context) {
     val playgroundStates = HashMap<Int, CubeState>()
 }
 
-/** Khối 3D trong Compose; tự tạm dừng/tiếp tục theo vòng đời màn hình. */
+/**
+ * Khối 3D trong Compose, kèm hàng nút xoay góc nhìn để xem đủ 4 mặt bên, mặt trên và mặt dưới.
+ * Xoay góc nhìn không làm thay đổi khối, chỉ đổi chỗ đứng nhìn.
+ */
 @Composable
-fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: String = "Khối Rubik 3D") {
+fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: String = "Khối Rubik 3D", controls: Boolean = true) {
     val lifecycle = LocalLifecycleOwner.current
     val holder = remember { arrayOfNulls<CubeGLView>(1) }
     DisposableEffect(lifecycle) {
@@ -84,11 +98,35 @@ fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: St
         lifecycle.lifecycle.addObserver(obs)
         onDispose { lifecycle.lifecycle.removeObserver(obs) }
     }
-    AndroidView(
-        factory = { ctx -> CubeGLView(ctx, model).also { holder[0] = it } },
-        modifier = modifier.semantics { contentDescription = description },
-        onRelease = { it.onPause() },
-    )
+    Box(modifier) {
+        AndroidView(
+            factory = { ctx -> CubeGLView(ctx, model).also { holder[0] = it } },
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
+            onRelease = { it.onPause() },
+        )
+        if (controls) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ViewButton(Icons.Filled.RotateLeft, "Xoay khối sang trái") { model.rotateView(-90f) }
+                ViewButton(Icons.Filled.KeyboardArrowUp, "Nghiêng để xem mặt trên") { model.rotateView(0f, 35f) }
+                ViewButton(Icons.Filled.ThreeDRotation, "Xoay một vòng để xem 4 mặt bên") { model.rotateView(360f, 0f, 3600) }
+                ViewButton(Icons.Filled.KeyboardArrowDown, "Nghiêng để xem mặt dưới") { model.rotateView(0f, -35f) }
+                ViewButton(Icons.Filled.RotateRight, "Xoay khối sang phải") { model.rotateView(90f) }
+            }
+            ViewButton(Icons.Filled.CenterFocusStrong, "Về góc nhìn chuẩn", Modifier.align(Alignment.TopEnd).padding(6.dp)) { model.resetView() }
+        }
+    }
+}
+
+@Composable
+private fun ViewButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier.size(40.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f)),
+    ) { Icon(icon, contentDescription = label) }
 }
 
 /** Mô tả tiếng Việt cho một nước đi. */

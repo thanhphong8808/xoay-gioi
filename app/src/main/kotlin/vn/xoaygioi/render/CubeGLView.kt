@@ -34,7 +34,7 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
         surfaceTextureListener = this
         renderer.onFrameRequest = { thread?.request() }
         model.renderRequester = { thread?.request() }
-        contentDescription = "Khối Rubik 3D. Vuốt trên khối để xoay một lớp, vuốt ra ngoài để xoay góc nhìn."
+        contentDescription = "Khối Rubik 3D. Vuốt trên khối để xoay một lớp. Vuốt ra ngoài khối hoặc dùng hai ngón để xoay góc nhìn. Chạm đúp để về góc nhìn chuẩn."
     }
 
     fun requestRender() { thread?.request() }
@@ -140,33 +140,59 @@ class CubeGLView(context: Context, val model: CubeModel) : TextureView(context),
 
     private data class Hit(val face: Int, val x: Int, val y: Int, val z: Int, val point: FloatArray)
 
+    private var moved = false
+    private var lastTapMs = 0L
+
+    /** Điểm giữa các ngón đang chạm (xoay bằng 2 ngón). */
+    private fun cx(e: MotionEvent): Float { var x = 0f; for (i in 0 until e.pointerCount) x += e.getX(i); return x / e.pointerCount }
+    private fun cy(e: MotionEvent): Float { var y = 0f; for (i in 0 until e.pointerCount) y += e.getY(i); return y / e.pointerCount }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        val slop = 18f * resources.displayMetrics.density
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; downY = e.y; lastX = e.x; lastY = e.y
-                decided = false
+                decided = false; moved = false
                 hit = if (model.interactive) pick(e.x, e.y) else null
                 orbiting = hit == null
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                // Ngón thứ hai: luôn chuyển sang xoay góc nhìn (nếu chưa kịp xoay lớp)
+                if (!decided) { decided = true; hit = null; orbiting = true }
+                lastX = cx(e); lastY = cy(e); moved = true
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                // tính lại điểm giữa không gồm ngón vừa nhấc, tránh góc nhìn bị giật
+                var x = 0f; var y = 0f; var c = 0
+                for (i in 0 until e.pointerCount) if (i != e.actionIndex) { x += e.getX(i); y += e.getY(i); c++ }
+                if (c > 0) { lastX = x / c; lastY = y / c }
+            }
             MotionEvent.ACTION_MOVE -> {
+                val x = cx(e); val y = cy(e)
+                if (hypot(e.x - downX, e.y - downY) > slop) moved = true
                 if (orbiting) {
-                    model.yaw = model.yaw + (e.x - lastX) * 0.35f
-                    model.pitch = (model.pitch + (e.y - lastY) * 0.3f).coerceIn(-80f, 80f)
+                    model.viewAnim = null
+                    model.yaw = model.yaw + (x - lastX) * 0.35f
+                    model.pitch = (model.pitch + (y - lastY) * 0.3f).coerceIn(-80f, 80f)
                     requestRender()
                 } else if (!decided) {
                     val dx = e.x - downX; val dy = e.y - downY
-                    if (hypot(dx, dy) > 18f * resources.displayMetrics.density) {
+                    if (hypot(dx, dy) > slop) {
                         decided = true
                         hit?.let { h -> moveFor(h, dx, dy)?.let { model.enqueue(it, byUser = true) } }
                     }
                 }
-                lastX = e.x; lastY = e.y
+                lastX = x; lastY = y
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
                 hit = null
+                if (e.actionMasked == MotionEvent.ACTION_UP && !moved) {
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastTapMs < 320) { model.resetView(); lastTapMs = 0 } else lastTapMs = now
+                }
             }
         }
         return true

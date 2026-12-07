@@ -40,7 +40,7 @@ fun PlaygroundScreen(app: AppState) {
     var cube by remember { mutableStateOf(model.state) }
     val history = remember { mutableStateListOf<Move>() }
     var showNet by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Vuốt trên khối để xoay một lớp. Vuốt ra ngoài khối để xoay góc nhìn.") }
+    var message by remember { mutableStateOf("Vuốt trên khối để xoay một lớp. Muốn xem mặt khác: bấm mũi tên dưới khối, vuốt ra ngoài khối hoặc kéo bằng 2 ngón. Chạm đúp để về góc nhìn chuẩn.") }
     var scrambled by remember { mutableStateOf(false) }
 
     DisposableEffect(model) {

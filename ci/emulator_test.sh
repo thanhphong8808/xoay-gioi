@@ -29,6 +29,24 @@ shot lesson lesson 10
 shot assistant assistant
 shot guide guide 14
 shot playground playground
+
+# Bấm nút theo mô tả trợ năng (đọc vị trí từ cây giao diện)
+tap_desc() {
+  local desc="$1"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local b
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep "content-desc=\"$desc\"" | grep -o 'bounds="[^"]*"' | head -1 | grep -o '[0-9]\+' | tr '\n' ' ')
+  set -- $b
+  if [ $# -ne 4 ]; then echo "KHÔNG THẤY NÚT: $desc"; fail=1; return 1; fi
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+tap_desc "Xoay khối sang phải"; sleep 1; tap_desc "Xoay khối sang phải"; sleep 2
+adb exec-out screencap -p > "$OUT/api${API}_playground_back.png"
+tap_desc "Nghiêng để xem mặt dưới"; sleep 1; tap_desc "Nghiêng để xem mặt dưới"; sleep 1; tap_desc "Nghiêng để xem mặt dưới"; sleep 2
+adb exec-out screencap -p > "$OUT/api${API}_playground_bottom.png"
+tap_desc "Về góc nhìn chuẩn"; sleep 2
+adb exec-out screencap -p > "$OUT/api${API}_playground_reset.png"
+if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay góc nhìn"; fail=1; fi
 shot timer timer
 
 # 2. Tự kiểm tra solver ngay trên máy (300 trạng thái, cả 2 bộ giải)

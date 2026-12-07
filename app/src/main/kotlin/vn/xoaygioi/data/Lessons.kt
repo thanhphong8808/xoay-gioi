@@ -36,7 +36,7 @@ object Lessons {
 
     val level0 = Level(0, "Cấp 0 · Làm quen", "Cấu tạo khối, ký hiệu, động tác mồi", listOf(
         Lesson("l0-1", 0, 1, "Cấu tạo khối Rubik", "Biết tâm, cạnh, góc và các cặp màu đối diện.", listOf(
-            Card("Khối 3x3 có 6 mặt, mỗi mặt 9 ô màu. Kéo ra ngoài khối để xoay xem các mặt."),
+            Card("Khối 3x3 có 6 mặt, mỗi mặt 9 ô màu. Bấm các mũi tên dưới khối để xoay xem đủ 4 mặt bên, mặt trên và mặt dưới."),
             Card("Ô ở giữa mỗi mặt là TÂM. Tâm không bao giờ đổi chỗ, nên tâm cho biết mặt đó sẽ có màu gì.", Highlight.CENTERS),
             Card("Mảnh CẠNH có 2 màu. Khối có 12 cạnh.", Highlight.EDGES),
             Card("Mảnh GÓC có 3 màu. Khối có 8 góc.", Highlight.CORNERS),

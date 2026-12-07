@@ -32,9 +32,45 @@ class CubeModel(initial: CubeState) {
     @Volatile var interactive = true
     @Volatile var speed = 1f
     /** Góc nhìn (độ). */
-    @Volatile var yaw = -32f
-    @Volatile var pitch = 26f
+    @Volatile var yaw = DEFAULT_YAW
+    @Volatile var pitch = DEFAULT_PITCH
     @Volatile var background = floatArrayOf(0.95f, 0.96f, 0.98f)
+
+    /** Chuyển góc nhìn mượt từ (y0, p0) tới (y1, p1). */
+    class ViewAnim(val y0: Float, val y1: Float, val p0: Float, val p1: Float, val startNs: Long, val durNs: Long)
+    @Volatile var viewAnim: ViewAnim? = null
+
+    /** Xoay góc nhìn thêm [dYaw] độ quanh trục đứng và [dPitch] độ lên/xuống (khối không đổi, chỉ đổi chỗ đứng nhìn). */
+    fun rotateView(dYaw: Float, dPitch: Float = 0f, durationMs: Long = 420) {
+        val cur = viewAnim
+        val baseYaw = cur?.y1 ?: yaw
+        val basePitch = cur?.p1 ?: pitch
+        viewAnim = ViewAnim(yaw, baseYaw + dYaw, pitch, (basePitch + dPitch).coerceIn(-80f, 80f), System.nanoTime(), durationMs * 1_000_000L)
+        requestRender()
+    }
+
+    fun resetView() {
+        // về góc gần nhất tương đương với góc chuẩn (không quay vòng dài)
+        val k = Math.round((yaw - DEFAULT_YAW) / 360f)
+        viewAnim = ViewAnim(yaw, DEFAULT_YAW + 360f * k, pitch, DEFAULT_PITCH, System.nanoTime(), 420_000_000L)
+        requestRender()
+    }
+
+    /** Gọi mỗi khung hình; true nếu còn đang chuyển góc nhìn. */
+    internal fun stepView(nowNs: Long): Boolean {
+        val a = viewAnim ?: return false
+        val p = ((nowNs - a.startNs).toFloat() / a.durNs).coerceIn(0f, 1f)
+        val e = p * p * (3 - 2 * p)
+        yaw = a.y0 + (a.y1 - a.y0) * e
+        pitch = a.p0 + (a.p1 - a.p0) * e
+        if (p >= 1f) { viewAnim = null; return false }
+        return true
+    }
+
+    companion object {
+        const val DEFAULT_YAW = -32f
+        const val DEFAULT_PITCH = 26f
+    }
 
     var listener: Listener? = null
     internal var renderRequester: (() -> Unit)? = null
