@@ -84,6 +84,16 @@ jobs:
           name: emulator-api${{ matrix.api }}
           path: out/
           if-no-files-found: ignore
+      - name: Đẩy ảnh chụp lên nhánh ci-shots-api${{ matrix.api }} (để xem nhanh)
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          cd out
+          rm -f *_logcat.txt
+          git init -q -b shots
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -q -m "Ảnh chụp build ${{ github.run_number }} API ${{ matrix.api }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots:ci-shots-api${{ matrix.api }}
 
   release:
     name: Phát hành APK
