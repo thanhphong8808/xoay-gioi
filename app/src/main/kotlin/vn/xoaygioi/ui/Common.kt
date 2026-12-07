@@ -20,7 +20,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.ThreeDRotation
+import androidx.compose.material.icons.filled._3dRotation
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -111,7 +111,7 @@ fun CubeSurface(model: CubeModel, modifier: Modifier = Modifier, description: St
             ) {
                 ViewButton(Icons.Filled.RotateLeft, "Xoay khối sang trái") { model.rotateView(-90f) }
                 ViewButton(Icons.Filled.KeyboardArrowUp, "Nghiêng để xem mặt trên") { model.rotateView(0f, 35f) }
-                ViewButton(Icons.Filled.ThreeDRotation, "Xoay một vòng để xem 4 mặt bên") { model.rotateView(360f, 0f, 3600) }
+                ViewButton(Icons.Filled._3dRotation, "Xoay một vòng để xem 4 mặt bên") { model.rotateView(360f, 0f, 3600) }
                 ViewButton(Icons.Filled.KeyboardArrowDown, "Nghiêng để xem mặt dưới") { model.rotateView(0f, -35f) }
                 ViewButton(Icons.Filled.RotateRight, "Xoay khối sang phải") { model.rotateView(90f) }
             }
