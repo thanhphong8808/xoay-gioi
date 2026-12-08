@@ -204,7 +204,7 @@ fun KeyCap(
     val cs = MaterialTheme.colorScheme
     val face = when { highlighted -> cs.primary; Xg.extra.dark -> cs.surfaceContainerHighest; else -> Color.White }
     val lip = when { highlighted -> Palette.IndigoDeep; Xg.extra.dark -> Color(0xFF12151F); else -> Color(0xFFD5D9E8) }
-    val text = when { !enabled -> cs.outline; highlighted -> Color.White; else -> cs.onSurface }
+    val text = when { !enabled -> cs.outline; highlighted -> cs.onPrimary; else -> cs.onSurface }
     val shape = RoundedCornerShape(12.dp)
     val body = modifier.widthIn(min = minWidth).height(height).alpha(if (dim) 0.38f else 1f)
         .drawBehind {

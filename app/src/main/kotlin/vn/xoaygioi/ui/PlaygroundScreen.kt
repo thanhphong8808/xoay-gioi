@@ -65,7 +65,7 @@ fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}, start: String
     val helper = remember { SolveHelper(model, scope) }
     var helpOn by rememberSaveable { mutableStateOf(false) }
     val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(helpOn) { if (helpOn) { delay(250); bring.bringIntoView() } }
+    LaunchedEffect(helpOn, helper.plan == null) { if (helpOn) { delay(250); bring.bringIntoView() } }
     var n by remember { mutableIntStateOf(model.state.n) }
     var cube by remember { mutableStateOf(model.state) }
     val history = remember { mutableStateListOf<Move>() }
