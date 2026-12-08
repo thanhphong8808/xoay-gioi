@@ -244,19 +244,20 @@ fun AlgKeys(alg: String, modifier: Modifier = Modifier, small: Boolean = false, 
         flush()
         out
     }
-    val muted = MaterialTheme.colorScheme.outline
     FlowRow(
         modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = alg.replace("(", "").replace(")", "") },
         horizontalArrangement = Arrangement.spacedBy(if (small) 5.dp else 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         var idx = 0
+        var gap = true
         for (p in items) {
             if (p == "(" || p == ")") {
-                Text(p, fontSize = if (small) 22.sp else 26.sp, fontWeight = FontWeight.Light, color = muted,
-                    modifier = Modifier.height(if (small) 36.dp else 42.dp).padding(horizontal = 0.dp))
+                // ranh giới nhóm động tác: chừa khoảng trống rộng hơn thay cho dấu ngoặc
+                if (!gap) { Spacer(Modifier.width(if (small) 6.dp else 8.dp).height(1.dp)); gap = true }
             } else {
                 val i = idx++
+                gap = false
                 KeyCap(p, fontSize = if (small) 14.sp else 16.sp, highlighted = i == highlightIndex, dim = i < done && i != highlightIndex,
                     minWidth = if (small) 36.dp else 42.dp, height = if (small) 36.dp else 42.dp)
             }

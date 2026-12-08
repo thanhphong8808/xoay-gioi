@@ -66,7 +66,7 @@ private fun homeOf(s: CubeState, slot: Slot): Slot? {
 
 @Composable
 private fun TopView(s: CubeState, mode: Diagram, grey: Color, modifier: Modifier) {
-    val arrowColor = if (Xg.extra.dark) Color(0xFFE8EAF2) else Color(0xFF12152A)
+    val arrowColor = Color(0xFF12152A)
     val arrows = remember(s, mode) {
         if (mode != Diagram.TOP_PERM && mode != Diagram.TOP_CORNERS && mode != Diagram.TOP_EDGE_PERM) emptyList()
         else topSlots.mapNotNull { from ->

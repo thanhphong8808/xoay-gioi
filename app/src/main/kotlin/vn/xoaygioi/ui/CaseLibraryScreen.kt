@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +72,7 @@ import vn.xoaygioi.solver.cases.Diagram
 import kotlin.random.Random
 
 /** Thư viện tình huống: chọn bộ (Người mới, 4LLL, F2L, OLL, PLL), xem hình + công thức, bấm để luyện. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CaseLibraryScreen(app: AppState, startCase: String? = null, startSet: String? = null, onClose: () -> Unit) {
     var setId by rememberSaveable { mutableStateOf(startCase?.let { CaseLibrary.setOf(it)?.id } ?: startSet ?: "beginner") }
@@ -85,16 +88,17 @@ fun CaseLibraryScreen(app: AppState, startCase: String? = null, startSet: String
     val set = CaseLibrary.set(setId) ?: CaseLibrary.sets.first()
     val cs = MaterialTheme.colorScheme
     val learned = remember(setId, refresh) { set.cases.count { app.prefs.caseLearned(it.id) } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Quay lại khối ảo") }
-            Text("Khối ảo", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
-        }
+    Column(Modifier.fillMaxSize()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = ScreenPadding - 12.dp, top = 6.dp)) {
+        IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Quay lại khối ảo") }
+        Text("Khối ảo", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+    }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
         Text("Thư viện tình huống", style = MaterialTheme.typography.headlineMedium)
         Text("${CaseLibrary.sets.sumOf { it.cases.size }} tình huống có hình và công thức, luyện ngay trên khối ảo.",
             style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
         // chọn bộ
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (s in CaseLibrary.sets) {
                 val sel = s.id == setId
                 Surface(
@@ -115,9 +119,10 @@ fun CaseLibraryScreen(app: AppState, startCase: String? = null, startSet: String
                 Pill(set.level.uppercase(), cs.primary, cs.onPrimary)
             }
             Text(set.intro, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-            ProgressLine(learned.toFloat() / set.cases.size, Modifier.padding(top = 12.dp), color = Xg.extra.success)
-            Text("Đã thuộc $learned/${set.cases.size} · bấm ngôi sao trong màn luyện để đánh dấu", style = MaterialTheme.typography.labelMedium,
-                color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                ProgressLine(learned.toFloat() / set.cases.size, Modifier.weight(1f), color = Xg.extra.success)
+                Text("  Đã thuộc $learned/${set.cases.size}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+            }
         }
         for (g in set.groups) {
             Text(g.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
@@ -132,6 +137,7 @@ fun CaseLibraryScreen(app: AppState, startCase: String? = null, startSet: String
         }
         InfoBanner("Công thức theo bộ chuẩn phổ biến của cộng đồng giải Rubik (CubeSkills, J Perm, SpeedSolving wiki); " +
             "mọi công thức đã được app kiểm tra tự động trên khối ảo.", Tone.INFO, Modifier.padding(top = 8.dp, bottom = 24.dp))
+    }
     }
 }
 
@@ -236,34 +242,38 @@ fun CasePracticeScreen(app: AppState, case: AlgCase, onClose: () -> Unit, onOpen
         onOpen(list[(i + delta + list.size) % list.size].id)
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Quay lại thư viện") }
-            Text(set.short + " · " + (set.groups.firstOrNull { g -> g.cases.any { it.id == case.id } }?.title ?: ""),
-                style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton(onClick = { learned = !learned; app.prefs.setCaseLearned(case.id, learned) }) {
-                Icon(if (learned) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = if (learned) "Bỏ đánh dấu đã thuộc" else "Đánh dấu đã thuộc", tint = if (learned) Palette.Yellow else cs.onSurfaceVariant)
-            }
+    val groupTitle = set.groups.firstOrNull { g -> g.cases.any { it.id == case.id } }?.title ?: ""
+    Column(Modifier.fillMaxSize()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = ScreenPadding - 12.dp, end = 6.dp, top = 6.dp)) {
+        IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Quay lại thư viện") }
+        Text("Thư viện · ${set.short}", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        IconButton(onClick = { learned = !learned; app.prefs.setCaseLearned(case.id, learned) }) {
+            Icon(if (learned) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = if (learned) "Bỏ đánh dấu đã thuộc" else "Đánh dấu đã thuộc", tint = if (learned) Palette.Yellow else cs.onSurfaceVariant)
         }
-        Text(case.title, style = MaterialTheme.typography.headlineMedium)
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).border(1.dp, Xg.extra.cardBorder, RoundedCornerShape(20.dp)).padding(8.dp)) {
-                CaseDiagram(case, 112.dp)
+    }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).border(1.dp, Xg.extra.cardBorder, RoundedCornerShape(20.dp)).padding(6.dp)) {
+                CaseDiagram(case, 92.dp)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("CÔNG THỨC · ${case.moves.size} nước", style = MaterialTheme.typography.labelMedium, color = cs.primary, letterSpacing = 1.sp)
-                val algIdx = progress - pre.size
-                AlgKeys(case.display, Modifier.padding(top = 8.dp), small = true,
-                    highlightIndex = if (!offTrack && success == null && algIdx >= 0) algIdx else -1, done = algIdx.coerceAtLeast(0))
+                Text(groupTitle, style = MaterialTheme.typography.labelMedium, color = cs.primary, maxLines = 2)
+                Text(case.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 2.dp))
+                Text("${case.moves.size} nước" + if (solvedCount > 0) " · tự giải đúng $solvedCount lần" else "",
+                    style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
+        val algIdx = progress - pre.size
+        AlgKeys(case.display, Modifier.padding(top = 12.dp), small = true,
+            highlightIndex = if (!offTrack && success == null && algIdx >= 0) algIdx else -1, done = algIdx.coerceAtLeast(0))
         case.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
         if (case.rotated) Text("Cách viết phổ biến: ${case.original}. App đã đổi sang cách không cần xoay cả khối để bạn làm trên khối ảo.",
             style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 
-        StageBox(Modifier.fillMaxWidth().aspectRatioSquare().padding(top = 0.dp)) { CubeSurface(model, Modifier.fillMaxSize(), description = "Khối luyện tình huống") }
+        StageBox(Modifier.padding(top = 12.dp).fillMaxWidth().aspectRatioSquare()) { CubeSurface(model, Modifier.fillMaxSize(), description = "Khối luyện tình huống") }
 
         // trạng thái
         when {
@@ -317,5 +327,6 @@ fun CasePracticeScreen(app: AppState, case: AlgCase, onClose: () -> Unit, onOpen
         }
         Text("Vuốt trên khối cũng được. Lớp giữa (M, E, S) vuốt ở hàng giữa; nước rộng như r = R cùng lớp giữa.",
             style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Start, modifier = Modifier.padding(bottom = 24.dp))
+    }
     }
 }

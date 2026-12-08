@@ -1,6 +1,10 @@
 package vn.xoaygioi.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import vn.xoaygioi.cube.CubeState
 import vn.xoaygioi.cube.Move
 import vn.xoaygioi.cube.Notation
@@ -42,6 +47,7 @@ import vn.xoaygioi.render.CubeModel
 import vn.xoaygioi.solver.cases.CaseLibrary
 
 /** Khối ảo tự do 3x3 / 4x4 / 5x5: vuốt hoặc bấm nút để xoay, xáo trộn, hoàn tác, nhờ giải, luyện tình huống. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}, start: String? = null) {
     val deep = start?.takeIf { it.startsWith("library") || it.startsWith("case") }
@@ -58,6 +64,8 @@ fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}, start: String
     val scope = rememberCoroutineScope()
     val helper = remember { SolveHelper(model, scope) }
     var helpOn by rememberSaveable { mutableStateOf(false) }
+    val bring = remember { BringIntoViewRequester() }
+    LaunchedEffect(helpOn) { if (helpOn) { delay(250); bring.bringIntoView() } }
     var n by remember { mutableIntStateOf(model.state.n) }
     var cube by remember { mutableStateOf(model.state) }
     val history = remember { mutableStateListOf<Move>() }
@@ -112,7 +120,7 @@ fun PlaygroundScreen(app: AppState, onFullscreen: () -> Unit = {}, start: String
                 if (helpOn) helper.onState(model.state) else helper.close()
             }, Modifier.weight(1f), icon = Icons.Rounded.Lightbulb, kind = if (helpOn) BtnKind.OUTLINE else BtnKind.TONAL)
         }
-        if (helpOn) SolveHelperCard(helper, n, onClose = { helpOn = false; helper.close() })
+        if (helpOn) Box(Modifier.bringIntoViewRequester(bring)) { SolveHelperCard(helper, n, onClose = { helpOn = false; helper.close() }) }
         else InfoBanner(message, if (message.startsWith("Tuyệt")) Tone.SUCCESS else Tone.TIP, Modifier.padding(top = 4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             BigButton("Đặt lại", {
