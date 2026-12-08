@@ -17,6 +17,18 @@ class Prefs(context: Context) {
         if (clean) sp.edit().putInt("practice_$id", practiceCount(id) + 1).apply()
     }
 
+    /** Số lần tự giải đúng một tình huống trong thư viện (không dùng trợ giúp). */
+    fun caseSolved(id: String) = sp.getInt("case_$id", 0)
+    fun addCaseSolved(id: String) = sp.edit().putInt("case_$id", caseSolved(id) + 1).apply()
+    /** Người chơi đánh dấu đã thuộc công thức. */
+    fun caseLearned(id: String) = sp.getBoolean("learned_$id", false)
+    fun setCaseLearned(id: String, v: Boolean) = sp.edit().putBoolean("learned_$id", v).apply()
+
+    /** Luyện tình huống: xoay ngẫu nhiên mặt trên trước khi bắt đầu. */
+    var caseRandomAuf: Boolean
+        get() = sp.getBoolean("case_auf", false)
+        set(v) = sp.edit().putBoolean("case_auf", v).apply()
+
     var inspection: Boolean
         get() = sp.getBoolean("inspection", false)
         set(v) = sp.edit().putBoolean("inspection", v).apply()

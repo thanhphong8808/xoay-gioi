@@ -129,9 +129,10 @@ fun FullscreenCube(app: AppState, autoScramble: Boolean, onExit: () -> Unit) {
 
     fun switchSize(size: Int) {
         app.playgroundStates[n] = model.state
+        app.playgroundTrails[n] = model.trailSnapshot()
         n = size
         val s = app.playgroundStates[size] ?: CubeState.solved(size)
-        model.reset(s); moves = 0; history.clear(); result = null; running = false; armed = false; solved = s.isSolved()
+        model.reset(s, app.playgroundTrails[size] ?: if (s.isSolved()) emptyList() else null); moves = 0; history.clear(); result = null; running = false; armed = false; solved = s.isSolved()
     }
 
     // Toàn màn hình thật: ẩn thanh trạng thái và thanh điều hướng, giữ màn hình sáng

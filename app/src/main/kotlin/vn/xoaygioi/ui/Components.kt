@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -197,6 +198,7 @@ fun KeyCap(
     enabled: Boolean = true,
     minWidth: Dp = 44.dp,
     height: Dp = 44.dp,
+    dim: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -204,7 +206,7 @@ fun KeyCap(
     val lip = when { highlighted -> Palette.IndigoDeep; Xg.extra.dark -> Color(0xFF12151F); else -> Color(0xFFD5D9E8) }
     val text = when { !enabled -> cs.outline; highlighted -> Color.White; else -> cs.onSurface }
     val shape = RoundedCornerShape(12.dp)
-    val body = modifier.widthIn(min = minWidth).height(height)
+    val body = modifier.widthIn(min = minWidth).height(height).alpha(if (dim) 0.38f else 1f)
         .drawBehind {
             drawRoundRect(lip, topLeft = Offset(0f, 3.dp.toPx()), size = Size(size.width, size.height - 3.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
         }
@@ -222,21 +224,42 @@ fun KeyCap(
     } else Box(body, contentAlignment = Alignment.Center) { content() }
 }
 
-/** Một chuỗi nước đi hiển thị thành hàng phím. */
+/**
+ * Một chuỗi nước đi hiển thị thành hàng phím. Ngoặc trong chuỗi (nhóm động tác) được giữ lại dạng mờ.
+ * [highlightIndex]: nước đang cần làm (đếm theo nước, không tính ngoặc); [done]: số nước đầu đã làm (hiện mờ).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AlgKeys(alg: String, modifier: Modifier = Modifier, small: Boolean = false, highlightIndex: Int = -1) {
-    val parts = alg.split(' ').filter { it.isNotBlank() }
+fun AlgKeys(alg: String, modifier: Modifier = Modifier, small: Boolean = false, highlightIndex: Int = -1, done: Int = 0) {
+    // Tách thành dấu ngoặc và nước đi
+    val items = remember(alg) {
+        val out = ArrayList<String>()
+        val buf = StringBuilder()
+        fun flush() { if (buf.isNotEmpty()) { out.add(buf.toString()); buf.clear() } }
+        for (ch in alg) when {
+            ch == '(' || ch == ')' -> { flush(); out.add(ch.toString()) }
+            ch.isWhitespace() -> flush()
+            else -> buf.append(ch)
+        }
+        flush()
+        out
+    }
+    val muted = MaterialTheme.colorScheme.outline
     FlowRow(
-        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = alg },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = alg.replace("(", "").replace(")", "") },
+        horizontalArrangement = Arrangement.spacedBy(if (small) 5.dp else 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        for ((i, p) in parts.withIndex()) {
-            if (p.startsWith("(") || p.endsWith(")")) {
-                Text(p, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            } else KeyCap(p, fontSize = if (small) 14.sp else 16.sp, highlighted = i == highlightIndex,
-                minWidth = if (small) 36.dp else 42.dp, height = if (small) 36.dp else 42.dp)
+        var idx = 0
+        for (p in items) {
+            if (p == "(" || p == ")") {
+                Text(p, fontSize = if (small) 22.sp else 26.sp, fontWeight = FontWeight.Light, color = muted,
+                    modifier = Modifier.height(if (small) 36.dp else 42.dp).padding(horizontal = 0.dp))
+            } else {
+                val i = idx++
+                KeyCap(p, fontSize = if (small) 14.sp else 16.sp, highlighted = i == highlightIndex, dim = i < done && i != highlightIndex,
+                    minWidth = if (small) 36.dp else 42.dp, height = if (small) 36.dp else 42.dp)
+            }
         }
     }
 }

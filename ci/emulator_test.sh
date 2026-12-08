@@ -48,6 +48,13 @@ tap_desc "Về góc nhìn chuẩn"; sleep 2
 adb exec-out screencap -p > "$OUT/api${API}_playground_reset.png"
 if ! adb shell pidof $PKG >/dev/null; then echo "APP ĐÃ THOÁT khi xoay góc nhìn"; fail=1; fi
 shot timer timer
+shot solvehelp solvehelp 12
+shot library library 6
+shot library_oll library_oll 6
+shot library_f2l library_f2l 6
+shot library_pll library_pll 6
+shot case case 7
+shot case_f2l case_f2l 7
 shot fullscreen fullscreen 7
 # Xoay ngang khi đang toàn màn hình
 adb shell settings put system accelerometer_rotation 0
@@ -67,6 +74,9 @@ if [ "$API" -ge 29 ]; then
   shot dark_guide guide 14
   shot dark_playground playground
   shot dark_timer timer
+  shot dark_solvehelp solvehelp 12
+  shot dark_library_oll library_oll 6
+  shot dark_case case 7
   shot dark_scan scan 9
   adb shell cmd uimode night no; sleep 2
 fi

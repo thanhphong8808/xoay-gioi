@@ -116,4 +116,41 @@ class AppFlowTest {
         rule.onNodeWithContentDescription("Thoát toàn màn hình").performClick(); rule.waitForIdle()
         rule.onNodeWithText("Chơi toàn màn hình").assertExists()
     }
+
+    @Test fun playgroundSolveHelperSolvesCube() {
+        rule.onNodeWithText("Khối ảo").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Xáo trộn").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Nhờ giải").performScrollTo().performClick(); rule.waitForIdle()
+        // 7 bước: app chỉ bước đầu và làm giúp 1 nước
+        rule.waitUntil(30_000) { exists("Làm 1 nước") }
+        assertTrue(exists("Bước "))
+        click("Làm 1 nước")
+        // Lời giải ngắn nhất: giải hết cho xem
+        rule.onNodeWithText("Ít nước nhất").performScrollTo().performClick(); rule.waitForIdle()
+        rule.waitUntil(30_000) { exists("Giải hết cho tôi xem") }
+        click("Giải hết cho tôi xem")
+        rule.waitUntil(60_000) { exists("Khối đã giải xong") }
+    }
+
+    @Test fun caseLibraryPractice() {
+        rule.onNodeWithText("Khối ảo").performClick(); rule.waitForIdle()
+        click("Luyện theo tình huống")
+        rule.onNodeWithText("Thư viện tình huống").assertExists()
+        // Tình huống người mới: tự bấm 4 phím R U R' U'
+        click("Trắng nhìn sang phải")
+        rule.waitUntil(5_000) { exists("Nước 1/4") }
+        for (k in listOf("R", "U", "R'", "U'")) {
+            rule.onNodeWithText(k).performScrollTo().performClick(); rule.waitForIdle(); Thread.sleep(400)
+        }
+        rule.waitUntil(5_000) { exists("Đúng rồi") }
+        // PLL: nhờ app làm hết công thức
+        rule.onNodeWithContentDescription("Quay lại thư viện").performClick(); rule.waitForIdle()
+        click("PLL")
+        click("T-perm")
+        rule.waitUntil(5_000) { exists("Làm hết công thức") }
+        click("Làm hết công thức")
+        rule.waitUntil(15_000) { exists("Xong!") }
+        click("Tình huống tiếp theo")
+        rule.waitUntil(5_000) { exists("F-perm") }
+    }
 }

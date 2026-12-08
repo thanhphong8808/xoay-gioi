@@ -2,6 +2,7 @@ package vn.xoaygioi.render
 
 import android.os.Handler
 import android.os.Looper
+import vn.xoaygioi.cube.AlgTools
 import vn.xoaygioi.cube.CubeState
 import vn.xoaygioi.cube.Move
 import java.util.ArrayDeque
@@ -25,6 +26,17 @@ class CubeModel(initial: CubeState) {
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile var state: CubeState = initial; private set
+    /** Mọi nước đã áp kể từ một trạng thái đã giải (null = không rõ). Dùng để "đi ngược" giải khối lớn. */
+    private var trail: ArrayList<Move>? = if (initial.isSolved()) ArrayList() else null
+
+    /** Bản sao các nước đã làm kể từ khi khối còn giải xong (null nếu không rõ). */
+    fun trailSnapshot(): List<Move>? = synchronized(lock) { trail?.toList() }
+
+    private fun addTrail(m: Move) {
+        val t = trail ?: return
+        t.add(m)
+        if (t.size > 600) { val sim = AlgTools.simplify(t, state.n); t.clear(); t.addAll(sim) }
+    }
     /** Sticker được làm nổi bật; các sticker khác tô xám. Rỗng = hiện màu bình thường. */
     @Volatile var focus: Set<Int> = emptySet(); set(v) { field = v; requestRender() }
     /** Nước sắp làm: lớp tương ứng nhấp nháy. */
@@ -85,9 +97,12 @@ class CubeModel(initial: CubeState) {
 
     val isBusy: Boolean get() = synchronized(lock) { current != null || queue.isNotEmpty() }
 
-    /** Đặt trạng thái mới ngay (huỷ hàng đợi và animation đang chạy). */
-    fun reset(s: CubeState) {
-        synchronized(lock) { gen++; queue.clear(); current = null; currentAnim = null; state = s }
+    /** Đặt trạng thái mới ngay (huỷ hàng đợi và animation đang chạy). [history]: các nước từ khối đã giải tới [s], nếu biết. */
+    fun reset(s: CubeState, history: List<Move>? = if (s.isSolved()) emptyList() else null) {
+        synchronized(lock) {
+            gen++; queue.clear(); current = null; currentAnim = null; state = s
+            trail = history?.let { ArrayList(it) }
+        }
         requestRender()
     }
 
@@ -101,7 +116,7 @@ class CubeModel(initial: CubeState) {
 
     /** Áp ngay không animation. */
     fun applyNow(moves: List<Move>) {
-        synchronized(lock) { gen++; queue.clear(); current = null; currentAnim = null; state = state.apply(moves) }
+        synchronized(lock) { gen++; queue.clear(); current = null; currentAnim = null; state = state.apply(moves); moves.forEach { addTrail(it) } }
         requestRender()
     }
 
@@ -129,6 +144,7 @@ class CubeModel(initial: CubeState) {
                 val p = ((nowNs - a.startNs).toFloat() / a.durationNs).coerceIn(0f, 1f)
                 if (p >= 1f) {
                     state = state.apply(a.move)
+                    addTrail(a.move)
                     applied = current; newState = state
                     current = null; currentAnim = null
                     result = Triple(state, null, 0f)
@@ -142,4 +158,7 @@ class CubeModel(initial: CubeState) {
     }
 
     internal fun hasWork(): Boolean = synchronized(lock) { current != null || queue.isNotEmpty() }
+
+    /** Số nước còn chờ (đang chạy + trong hàng đợi). */
+    val pending: Int get() = synchronized(lock) { (if (current != null) 1 else 0) + queue.count { it.gen == gen } }
 }

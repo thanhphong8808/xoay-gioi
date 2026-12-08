@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -81,7 +82,7 @@ import vn.xoaygioi.solver.QuickSolver
 import kotlin.random.Random
 
 @Composable
-fun LearnScreen(app: AppState, start: String?) {
+fun LearnScreen(app: AppState, start: String?, onOpenLibrary: () -> Unit = {}) {
     var openId by remember { mutableStateOf(if (start == "lesson") "l1-2" else null) }
     var refresh by remember { mutableIntStateOf(0) }
     val lesson = openId?.let { Lessons.byId(it) }
@@ -106,6 +107,7 @@ fun LearnScreen(app: AppState, start: String?) {
                 LessonRow(l, done = doneMap[l.id] == true, isNext = next?.id == l.id, first = i == 0, last = i == level.lessons.size - 1) { openId = l.id }
             }
         }
+        LibraryTeaser(onOpenLibrary)
         ComingSoon()
         Spacer(Modifier.height(24.dp))
     }
@@ -203,6 +205,15 @@ private fun LessonRow(l: Lesson, done: Boolean, isNext: Boolean, first: Boolean,
     }
 }
 
+/** Lối vào thư viện tình huống (nằm ở tab Khối ảo). */
+@Composable
+private fun LibraryTeaser(onOpen: () -> Unit) {
+    SectionLabel("Luyện thêm")
+    MethodCard(Icons.Rounded.AutoStories, "Thư viện tình huống",
+        "Mọi trường hợp hay gặp kèm hình và công thức: 7 bước, 4LLL, F2L, OLL, PLL. Luyện ngay trên khối ảo.",
+        MaterialTheme.colorScheme.tertiary, badge = "MỚI", onClick = onOpen)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ComingSoon() {
@@ -211,7 +222,7 @@ private fun ComingSoon() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.secondary, 40.dp)
             Spacer(Modifier.width(12.dp))
-            Text("Các cấp nâng cao đang được soạn", style = MaterialTheme.typography.titleSmall)
+            Text("Bài giảng các cấp nâng cao đang được soạn", style = MaterialTheme.typography.titleSmall)
         }
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (t in listOf("Cấp 2 · CFOP 4-look", "Cấp 3 · CFOP đầy đủ", "Lộ trình 4x4", "Lộ trình 5x5"))

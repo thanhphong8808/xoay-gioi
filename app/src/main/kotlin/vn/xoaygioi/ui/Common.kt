@@ -29,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +62,12 @@ class AppState(context: Context) {
     val scanGuide = CubeModel(CubeState.solved(3)).also { it.interactive = false }
     /** Trạng thái khối ảo theo kích thước, để đổi qua lại không mất. */
     val playgroundStates = HashMap<Int, CubeState>()
+    /** Các nước đã làm trên khối ảo theo kích thước (để trợ giúp đi ngược với 4x4, 5x5). */
+    val playgroundTrails = HashMap<Int, List<vn.xoaygioi.cube.Move>?>()
+    /** Khối dùng để luyện tình huống trong thư viện công thức. */
+    val trainer = CubeModel(CubeState.solved(3))
+    /** Yêu cầu mở thư viện tình huống (từ tab Học). */
+    var openLibrary by androidx.compose.runtime.mutableStateOf(false)
 }
 
 /**

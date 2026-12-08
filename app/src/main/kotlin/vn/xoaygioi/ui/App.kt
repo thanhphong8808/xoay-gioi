@@ -46,12 +46,15 @@ fun XoayGioiApp(start: String? = null) {
     val context = LocalContext.current
     val app = remember { AppState(context.applicationContext) }
     var tab by rememberSaveable {
-        mutableStateOf(when (start) {
+        mutableStateOf(when {
+            start == null -> Tab.LEARN
+            start.startsWith("library") || start.startsWith("case") -> Tab.PLAYGROUND
+            else -> when (start) {
             "assistant", "guide", "scan", "scan_demo" -> Tab.ASSISTANT
-            "playground", "fullscreen" -> Tab.PLAYGROUND
+            "playground", "fullscreen", "solvehelp" -> Tab.PLAYGROUND
             "timer" -> Tab.TIMER
             else -> Tab.LEARN
-        })
+        } })
     }
     val autostart = remember { mutableStateOf(start) }
     var fullscreen by rememberSaveable { mutableStateOf(start == "fullscreen") }
@@ -89,9 +92,9 @@ fun XoayGioiApp(start: String? = null) {
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {
                 when (tab) {
-                    Tab.LEARN -> LearnScreen(app, autostart.value)
+                    Tab.LEARN -> LearnScreen(app, autostart.value, onOpenLibrary = { app.openLibrary = true; tab = Tab.PLAYGROUND })
                     Tab.ASSISTANT -> AssistantScreen(app, autostart.value)
-                    Tab.PLAYGROUND -> PlaygroundScreen(app, onFullscreen = { fullscreen = true })
+                    Tab.PLAYGROUND -> PlaygroundScreen(app, onFullscreen = { fullscreen = true }, start = autostart.value)
                     Tab.TIMER -> TimerScreen(app)
                 }
             }
