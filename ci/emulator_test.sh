@@ -2,7 +2,7 @@
 # Chạy trên máy ảo: cài APK, chạy test giao diện, tự kiểm tra solver trên ART, chụp màn hình từng màn, kiểm logcat.
 set -u
 API="$1"
-PKG=vn.xoaygioi.app
+PKG=com.VexoLabs.RubiGo
 OUT=out
 mkdir -p "$OUT"
 APP=apk/debug/app-debug.apk
@@ -116,13 +116,36 @@ case "$R" in *"fail=0"*) ;; *) echo "SELFTEST THẤT BẠI"; fail=1;; esac
 adb exec-out screencap -p > "$OUT/api${API}_selftest.png"
 
 # 3. Test giao diện (Compose UI test)
-adb shell am instrument -w -r -e class vn.xoaygioi.AppFlowTest,vn.xoaygioi.ScanDemoTest vn.xoaygioi.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/api${API}_uitest.txt"
+adb shell am instrument -w -r -e class vn.xoaygioi.AppFlowTest,vn.xoaygioi.ScanDemoTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/api${API}_uitest.txt"
 if ! grep -q "^OK (" "$OUT/api${API}_uitest.txt"; then echo "TEST GIAO DIỆN THẤT BẠI"; fail=1; fi
 
 # 4. Logcat: không được có crash hay ANR của app
 adb logcat -d > "$OUT/api${API}_logcat.txt"
 if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/api${API}_logcat.txt" | grep -v "^--" ; then
   echo "CÓ CRASH/ANR"; grep -A 30 "FATAL EXCEPTION" "$OUT/api${API}_logcat.txt" | head -80; fail=1
+fi
+
+# 5. Thử đúng bản sẽ tải lên Google Play: dựng APK từ file .aab bằng bundletool, cài, mở các màn chính
+if [ "$API" = "34" ] && [ -f aab/app-release.aab ] && [ -f bundletool.jar ]; then
+  java -jar bundletool.jar build-apks --bundle=aab/app-release.aab --output=/tmp/rel.apks --mode=universal --overwrite \
+    --ks=app/keystore/xoaygioi.jks --ks-pass=pass:xoaygioi --ks-key-alias=xoaygioi --key-pass=pass:xoaygioi \
+    && unzip -o -q /tmp/rel.apks universal.apk -d /tmp/rel || { echo "DỰNG APK TỪ AAB THẤT BẠI"; fail=1; }
+  adb uninstall "$PKG.test" >/dev/null 2>&1 || true
+  adb uninstall "$PKG" >/dev/null 2>&1 || true
+  if adb install -g /tmp/rel/universal.apk; then
+    adb shell dumpsys package "$PKG" | grep -E "versionName|targetSdk" | head -3 | tee "$OUT/api${API}_release_info.txt"
+    adb logcat -c
+    shot release_learn learn
+    shot release_playground playground
+    shot release_solvehelp solvehelp 12
+    shot release_library library_oll 6
+    shot release_case case 7
+    shot release_timer timer
+    adb logcat -d > "$OUT/api${API}_release_logcat.txt"
+    if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/api${API}_release_logcat.txt"; then
+      echo "BẢN PHÁT HÀNH CRASH"; grep -A 30 "FATAL EXCEPTION" "$OUT/api${API}_release_logcat.txt" | head -60; fail=1
+    fi
+  else echo "CÀI BẢN PHÁT HÀNH THẤT BẠI"; fail=1; fi
 fi
 
 echo "KẾT QUẢ API $API: $([ $fail = 0 ] && echo QUA || echo LỖI)"

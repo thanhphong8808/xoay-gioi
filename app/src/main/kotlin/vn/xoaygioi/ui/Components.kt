@@ -77,7 +77,7 @@ fun BrandBar(modifier: Modifier = Modifier, trailing: @Composable RowScope.() ->
             contentAlignment = Alignment.Center,
         ) { Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(28.dp)) }
         Spacer(Modifier.width(10.dp))
-        Text("Xoay Giỏi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        Text("RubiGo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         trailing()
     }
 }

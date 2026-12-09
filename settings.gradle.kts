@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "XoayGioi"
+rootProject.name = "RubiGo"
 
 include(":core:cube")
 include(":core:solver")

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import vn.xoaygioi.R
 
 /**
- * Hệ thống thiết kế Xoay Giỏi: chữ Be Vietnam Pro (thiết kế cho tiếng Việt, dấu rõ),
+ * Hệ thống thiết kế RubiGo: chữ Be Vietnam Pro (thiết kế cho tiếng Việt, dấu rõ),
  * màu chàm (indigo) làm chủ đạo như icon, cam và xanh lá lấy từ màu sticker làm điểm nhấn,
  * góc bo lớn kiểu Material 3 Expressive, có giao diện sáng và tối theo hệ thống.
  */

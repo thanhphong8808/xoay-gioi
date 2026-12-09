@@ -33,6 +33,31 @@ jobs:
           ./gradlew :core:cube:test :core:solver:test --console=plain
       - name: Build APK debug + APK test giao diện
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+      - name: Build AAB cho Google Play (chưa ký) và kiểm tra
+        run: |
+          ./gradlew :app:bundleRelease -PunsignedRelease=true --console=plain
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar bundletool.jar validate --bundle=$AAB | tail -3
+          java -jar bundletool.jar dump manifest --bundle=$AAB > manifest.xml
+          grep -o 'package="[^"]*"' manifest.xml; grep -o 'targetSdkVersion="[^"]*"' manifest.xml; grep -o 'versionCode="[^"]*"' manifest.xml
+          grep -q 'package="com.VexoLabs.RubiGo"' manifest.xml || { echo "SAI TÊN GÓI"; exit 1; }
+          grep -q 'targetSdkVersion="36"' manifest.xml || { echo "SAI TARGET SDK"; exit 1; }
+          # Thư viện native (của CameraX) phải căn 16 KB cho máy 64-bit
+          mkdir -p so && unzip -o -q $AAB 'base/lib/*' -d so || true
+          bad=0
+          for f in $(find so -name '*.so' -path '*64*'); do
+            al=$(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')
+            echo "$f: $al"
+            for a in $al; do [ "$a" = "0x4000" ] || [ "$a" = "0x10000" ] || bad=1; done
+          done
+          [ $bad = 0 ] || { echo "THƯ VIỆN NATIVE CHƯA CĂN 16 KB"; exit 1; }
+          mkdir -p aab && cp $AAB aab/app-release.aab && cp bundletool.jar aab/
+      - name: Lưu AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: aab/
       - name: Lưu APK
         uses: actions/upload-artifact@v4
         with:
@@ -63,6 +88,12 @@ jobs:
         with:
           name: apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: aab
+          path: aab
+      - name: Chuẩn bị bundletool
+        run: mv aab/bundletool.jar bundletool.jar
       - name: Bật KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -104,13 +135,24 @@ jobs:
         with:
           name: apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: aab
+          path: aab
       - name: Đặt tên file
-        run: cp apk/debug/app-debug.apk XoayGioi-build-${{ github.run_number }}.apk
+        run: cp apk/debug/app-debug.apk RubiGo-build-${{ github.run_number }}.apk
       - name: Tạo bản phát hành
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Xoay Giỏi build ${{ github.run_number }}
+          name: RubiGo build ${{ github.run_number }}
           body: "Đã qua test lõi (10.000 trạng thái) và chạy thử trên máy ảo Android 8 và 14. Commit: ${{ github.sha }}"
-          files: XoayGioi-build-${{ github.run_number }}.apk
+          files: RubiGo-build-${{ github.run_number }}.apk
           make_latest: true
+      - name: Đưa AAB chưa ký lên nhánh ci-aab (để ký bằng khoá tải lên riêng)
+        run: |
+          mkdir pub && cp aab/app-release.aab pub/RubiGo-1.0.${{ github.run_number }}-unsigned.aab
+          cd pub && git init -q -b aab
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -q -m "AAB chưa ký build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" aab:ci-aab

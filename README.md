@@ -1,6 +1,7 @@
-# Xoay Giỏi
+# RubiGo
 
 App Android offline dạy giải khối Rubik 3x3 (4x4, 5x5 đang làm), có trợ lý chỉ từng nước khi bí.
+Tên gói (applicationId): `com.VexoLabs.RubiGo` · nhắm Android 16 (API 36) theo yêu cầu Google Play.
 
 **Tải APK:** mục [Releases](../../releases) (bản mới nhất chỉ được phát hành khi đã qua toàn bộ test và chạy thử trên máy ảo Android 8 và 14).
 Các bản được ký cùng một khoá nên cài đè lên nhau được, không mất tiến độ học.
@@ -14,6 +15,11 @@ Các bản được ký cùng một khoá nên cài đè lên nhau được, kh�
 - **Thư viện tình huống** (Khối ảo → Luyện theo tình huống, hoặc từ tab Học): 145 tình huống có hình minh hoạ và công thức — Người mới 7 bước (10), 4-Look tầng cuối (16), F2L (41), OLL (57), PLL (21) — chia nhóm theo cách nhận dạng. Bấm vào để luyện trên khối ảo: app dựng đúng tình huống, theo dõi bạn đang ở nước thứ mấy, báo khi đi lệch, làm mẫu, làm giúp từng nước, tuỳ chọn xoay ngẫu nhiên mặt trên để luyện nhận dạng, đánh dấu đã thuộc và đếm số lần tự giải đúng. Công thức theo bộ chuẩn của cộng đồng; mọi tình huống được kiểm chứng tự động (giải đúng, đủ 41/57/21 tình huống không trùng, số OLL khớp bộ hình mẫu độc lập, tên PLL khớp thuật toán thứ hai từ nguồn khác).
 - **Khối ảo toàn màn hình** (nút "Chơi toàn màn hình"): ẩn thanh hệ thống, nền tối, xoay lớp nhanh như khối thật, tiếng lách cách + rung nhẹ mỗi nước (tắt được), 2 ngón để xoay góc nhìn và phóng to, chạm đúp về góc chuẩn, tự bấm giờ từ nước đầu tiên sau khi xáo đến lúc giải xong, đếm nước, nước/giây, kỷ lục riêng cho từng loại khối, xoay ngang được.
 - **Timer**: giữ–thả kiểu speedcubing, quan sát 15 giây luật WCA (+2/DNF), ao5/ao12, xáo trộn random-state cho 3x3.
+
+## Phát hành lên Google Play
+- CI dựng file `.aab` bản phát hành (chưa ký), kiểm tra tên gói, targetSdk 36, thư viện native căn 16 KB, rồi dựng APK từ chính file `.aab` đó bằng bundletool và chạy thử trên máy ảo Android 14.
+- File `.aab` được ký bằng **khoá tải lên riêng** (upload key). Khoá này không nằm trong repo công khai; chủ app giữ bản sao. Google Play App Signing giữ khoá ký app thật.
+- Khoá `app/keystore/xoaygioi.jks` trong repo chỉ dùng cho APK thử nghiệm (cài ngoài Play).
 
 ## Cấu trúc
 - `core/cube` – Kotlin thuần: mô hình khối NxN, ký hiệu WCA/SiGN, kiểm tra hợp lệ, xáo trộn, thống kê timer.

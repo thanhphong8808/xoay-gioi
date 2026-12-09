@@ -6,14 +6,16 @@ plugins {
 
 android {
     namespace = "vn.xoaygioi"
-    compileSdk = 35
+    // Google Play: app mới phải nhắm Android 16 (API 36) từ 31/8/2026
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "vn.xoaygioi.app"
+        // Tên gói trên Google Play — không bao giờ đổi sau khi đã tải lên
+        applicationId = "com.VexoLabs.RubiGo"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-        versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,7 +33,9 @@ android {
         debug { signingConfig = signingConfigs.getByName("shared") }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("shared")
+            // Bản tải lên Google Play (-PunsignedRelease) để trống chữ ký: được ký sau bằng khoá tải lên riêng,
+            // khoá đó không nằm trong repo công khai này.
+            signingConfig = if (providers.gradleProperty("unsignedRelease").isPresent) null else signingConfigs.getByName("shared")
         }
     }
 
