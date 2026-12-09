@@ -10,6 +10,8 @@ adb install -r -g apk/debug/app-debug.apk || exit 1
 adb install -r -g apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
 adb shell settings put global sysui_demo_allowed 1
+# Không hiện hộp "Viewing full screen" của hệ thống khi vào chế độ toàn màn hình
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 demo enter
 demo clock -e hhmm 0930

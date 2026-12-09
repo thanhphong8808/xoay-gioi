@@ -118,6 +118,8 @@ class ScreenshotTour {
             snap("13_khoi_ao")
             clickExact("Nhờ giải")
             rule.waitUntil(30_000) { exists("Làm 1 nước") }
+            click("Làm 1 nước")
+            scrollTo("Giải hết cho tôi xem")
             snap("14_nho_giai", 1800)
         }
         open("fullscreen") { snap("15_toan_man_hinh", 2000) }
